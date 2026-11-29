@@ -580,10 +580,10 @@ class AQLResultSetMetadata(AnyClass):
     href: Optional[str]
     """URL of the executed query (only for GET endpoint)."""
 
-    created: ISODateTime
+    created: Optional[ISODateTime]
     """Result creation time (in the extended ISO 8601 format)."""
 
-    generator: str
+    generator: Optional[str]
     """Some identifier of the application that generated the result, useful for 
     debugging."""
 
@@ -597,7 +597,7 @@ class AQLResultSetMetadata(AnyClass):
     serialisable to JSON by the default Python JSON serialiser."""
 
 
-    def __init__(self, created: ISODateTime, generator: str, href: Optional[str] = None, executed_aql: Optional[str] = None, other_metadata: Optional[dict[str, Union[dict, str]]] = None):
+    def __init__(self, created: Optional[ISODateTime] = None, generator: Optional[str] = None, href: Optional[str] = None, executed_aql: Optional[str] = None, other_metadata: Optional[dict[str, Union[dict, str]]] = None):
         self.href = href
         self.created = created
         self.generator = generator
@@ -608,9 +608,11 @@ class AQLResultSetMetadata(AnyClass):
         draft = {
             "_schema_version": "1.1.0",
             "_type": "RESULT_SET",
-            "_created": self.created.value,
-            "_generator": self.generator,
         }
+        if self.created is not None:
+            draft["_created"] = self.created.value
+        if self.generator is not None:
+            draft["_generator"] = self.generator
         if self.href is not None:
             draft["_href"] = self.href
         if self.executed_aql is not None:
@@ -633,7 +635,7 @@ class AQLResultSet(AnyClass):
     meta: AQLResultSetMetadata
     """RESULT_SET metadata"""
 
-    q: AQLQuery
+    q: Optional[AQLQuery]
     """The given AQL query"""
 
     name: Optional[str]
@@ -646,7 +648,7 @@ class AQLResultSet(AnyClass):
     rows: list[list[Union[str, int, object]]]
     """List of individual rows, as lists of values (in same order as the column definitions)"""
 
-    def __init__(self, q: AQLQuery, meta: AQLResultSetMetadata, columns: list[tuple[str, str]], rows: list[list[Union[str, int, object]]], name: Optional[str] = None):
+    def __init__(self, q: Optional[AQLQuery], meta: AQLResultSetMetadata, columns: list[tuple[str, str]], rows: list[list[Union[str, int, object]]], name: Optional[str] = None):
         self.meta = meta
         self.q = q
         self.name = name
@@ -656,7 +658,10 @@ class AQLResultSet(AnyClass):
     def is_equal(self, other):
         return (type(self) == type(other) and
                 self.meta.is_equal(other.meta) and
-                is_equal_value(self.q.as_aql(), other.q.as_aql()) and
+                is_equal_value(
+                    self.q.as_aql() if self.q is not None else None,
+                    other.q.as_aql() if other.q is not None else None,
+                ) and
                 is_equal_value(self.name, other.name) and
                 is_equal_value(self.columns, other.columns) and
                 is_equal_value(self.rows, other.rows))
@@ -664,10 +669,11 @@ class AQLResultSet(AnyClass):
     def as_json(self):
         draft = {
             "meta": self.meta.as_json(),
-            "q": self.q.as_aql(),
             "columns": [{"name": p[0], "path":p[1]} for p in self.columns],
             "rows": self.rows
         }
+        if self.q is not None:
+            draft["q"] = self.q.as_aql()
         if self.name is not None:
             draft["name"] = self.name
         return draft
