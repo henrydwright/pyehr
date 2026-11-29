@@ -105,6 +105,7 @@ with open("/path/to/file.adl14") as adl_f:
 |Base model (BASE)|✅ Complete |
 |Reference model (RM)|✅ Complete (aside from rm.extract and rm.integration) |
 |Implementation technology (ITS) - JSON|✅ Serialisation and deserialisation complete and stable for all implemented classes |
+| Query model (QUERY) | ✅ Serialisation and deserialisation to a pyehr model of the AQL language
 | Archetype model (AOM v1.4 and OPT v1.4) | 🟠 Partial implementation for serialisation/deserialisation and validation, but some methods still unimplemented |
 | Archetype model (ADL v1.4) | 🟠 Partial support for parsing ADL v1.4 files (aside from rules and annotations sections). Output in ADL v1.4 not supported.
 |Implementation technology (ITS) - XML|🟠 Supported for parsing and serialising AOM v1.4 archetypes and templates, limited support elsewhere |
