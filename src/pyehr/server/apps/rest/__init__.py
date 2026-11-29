@@ -15,6 +15,7 @@ from pyehr.core.rm.support.terminology import TerminologyService
 from pyehr.server.apps.rest.blueprints.definition import create_definition_blueprint
 from pyehr.server.apps.rest.blueprints.demographic import create_demographic_blueprint
 from pyehr.server.apps.rest.blueprints.ehr import create_ehr_blueprint
+from pyehr.server.apps.rest.blueprints.query import create_query_blueprint
 from pyehr.server.change_control import VersionedStore
 from pyehr.server.database import IDatabaseEngine, ObjectAlreadyExistsError
 from pyehr.server.database.local import InMemoryDB
@@ -133,7 +134,7 @@ def create_app():
     log.info("Registering / paths")
     @app.route("/", methods=['OPTIONS'])
     def options():
-        endpoints = ["/"]
+        endpoints = ["/", "/definition", "/query"]
         if app.config["ENDPOINT_DEMOGRAPHICS_ENABLED"]:
             endpoints.append("/demographic")
         if app.config["ENDPOINT_EHR_ENABLED"]:
@@ -144,11 +145,7 @@ def create_app():
                 "solution_version": "BUILD",
                 "vendor": "Eldon Health",
                 "restapi_specs_version": "1.0.3",
-                "endpoints": [
-                    "/",
-                    "/ehr",
-                    "/demographic"
-                ]
+                "endpoints": endpoints
             }))
         resp.headers.add("Allow", "GET, POST, PUT, DELETE, OPTIONS")
         resp.headers.add("Content-Type", "application/json")
@@ -169,6 +166,9 @@ def create_app():
 
     log.info("Registering /definition paths")
     app.register_blueprint(create_definition_blueprint(auth_provider, db, vs))
+
+    log.info("Registering /query paths")
+    app.register_blueprint(create_query_blueprint(auth_provider, db, vs))
 
     return app
 

@@ -4,6 +4,9 @@ from typing import Optional, Union
 from uuid import uuid4
 from warnings import warn
 
+from pyehr.core.its.aql import AQLResultSet, AQLResultSetMetadata
+from pyehr.core.its.aql.process import CONTAINS_RM_MAP
+from pyehr.core.its.aql.query import AQLComparisonOperator, AQLDataMatchPath, AQLFromClause, AQLModelTypeTreeBinaryExpr, AQLModelTypeTreeConstraint, AQLModelTypeTreeNode, AQLModelTypeTreeNotExpr, AQLPrimitiveLiteral, AQLQuery, AQLSelectClause, AQLWhereClause, AQLWhereTreeBinaryExpr, AQLWhereTreeComparisonLeaf, AQLWhereTreeNode
 from pyehr.core.rm.ehr import EHR
 from pymongo import MongoClient
 from pymongo.database import Database
@@ -16,7 +19,7 @@ from pyehr.core.rm.common.archetyped import Locatable, PyehrInternalProcessedPat
 from pyehr.core.rm.common.change_control import OriginalVersion, VersionedObject
 from pyehr.core.rm.common.generic import RevisionHistoryItem
 from pyehr.core.rm.data_types.quantity.date_time import DVDateTime
-from pyehr.server.database import DBActionItem, DBActionType, DBMetadata, IDatabaseEngine, IncorrectVersionTypeError, ObjectAlreadyExistsError, ObjectDoesNotExistError
+from pyehr.server.database import AQLExecuteFailure, AQLNotSupportedError, DBActionItem, DBActionType, DBMetadata, IDatabaseEngine, IncorrectVersionTypeError, ObjectAlreadyExistsError, ObjectDoesNotExistError
 from pyehr.types import get_openehr_type_str
 from pyehr.utils import get_uid_from_object_if_exists
 
@@ -509,4 +512,376 @@ class MongoDBDatabaseEngine(IDatabaseEngine):
         
         self._meta_add_db_action_item(ehr_id, DBActionItem(DBActionType.UPDATE, party=adder))
         self._log.info(f"{ehr_id.value}:Added reference to {addition.ref_type} to EHR.")
+
+    def _process_from_clause_recurse(self, parent_type: str, parent_var: str, node: AQLModelTypeTreeNode, pipeline: list, match_step: dict, path_dict: dict[str, str]):
+        if node is None:
+            return
+        elif isinstance(node, AQLModelTypeTreeBinaryExpr):
+            match_step_1 = {}
+            match_step_2 = {}
+            if node.operator == "AND":
+                match_step["$and"] = [match_step_1, match_step_2]
+            elif node.operator == "OR":
+                match_step["$or"] = [match_step_1, match_step_2]
+            else:
+                raise AQLExecuteFailure(f"Invalid binary operator \'{node.operator}\' encountered")
+            self._process_from_clause_recurse(parent_type, parent_var, node.expr1, pipeline, match_step_1, path_dict)
+            self._process_from_clause_recurse(parent_type, parent_var, node.expr2, pipeline, match_step_2, path_dict)
+        elif isinstance(node, AQLModelTypeTreeNotExpr):
+            not_match_step = {}
+            match_step["$nor"] = [not_match_step]
+            self._process_from_clause_recurse(parent_type, parent_var, node.expr, pipeline, not_match_step, path_dict)
+        elif isinstance(node, AQLModelTypeTreeConstraint):
+            parent_map = CONTAINS_RM_MAP.get(parent_type)
+            if parent_map is None:
+                raise AQLExecuteFailure(f"No possible CONTAINS relationship exists for type \'{parent_type}\'")
+            container = parent_map.get(node.model_type.type_name)
+            if container is None:
+                raise AQLExecuteFailure(f"No CONTAINS relationship possible between \'{parent_type}\' and \'{node.model_type}\'")
+
+            parent_path = path_dict[parent_var]
+            attr_name = container[0]
+            is_ref = container[1]
+            is_versioned_obj = container[2]
+            is_multiple = container[3]
+
+            node_match_criteria = []
+
+            # lookup/join relevant data
+            if is_ref:
+                if is_versioned_obj:
+                    self._log.info(f"pipeline: add REF/VO at {parent_path}.{attr_name}.id.value AS {node.model_type.variable_name}")
+                    pipeline.append({
+                        "$lookup": {
+                            "from": "VERSIONED_OBJECT",
+                            "localField": f"{parent_path}.{attr_name}.id.value",
+                            "foreignField": "uid.value",
+                            "as": f"{node.model_type.variable_name}_vo",
+                            "pipeline": [
+                                {
+                                    "$project": {
+                                        "_id": 0,
+                                        "latest_revision_history_item": {
+                                            "$last": "$revision_history.items"
+                                        }
+                                    }
+                                },
+                                {
+                                    "$project": {
+                                        "latest_version_id": "$latest_revision_history_item.version_id.value"
+                                    }
+                                }
+                            ]
+                        }
+                    })
+                    inner_pipeline = [
+                                {
+                                    "$project": {
+                                        "_id": 0,
+                                        "data": 1
+                                    }
+                                },
+                                {
+                                    "$replaceRoot": {
+                                        "newRoot": "$data"
+                                    }
+                                }
+                            ]
+                    if node.model_type.archetype_id_predicate is not None:
+                        inner_pipeline.append({
+                            "$match": {
+                                f"archetype_details.archetype_id.value" : {
+                                        "$eq": node.model_type.archetype_id_predicate.value
+                                }
+                            }
+                        })
+                    pipeline.append({
+                        "$lookup": {
+                            "from": f"VERSION<{node.model_type.type_name}>",
+                            "localField": f"{node.model_type.variable_name}_vo.latest_version_id",
+                            "foreignField": "_id",
+                            "as": node.model_type.variable_name,
+                            "pipeline": inner_pipeline
+                        }
+                    })
+                    pipeline.append({
+                        "$unwind": {
+                            "path": f"${node.model_type.variable_name}",
+                            "preserveNullAndEmptyArrays": True
+                        }
+                    })
+                    path_dict[node.model_type.variable_name] = node.model_type.variable_name
+                else:
+                    self._log.info(f"pipeline: add REF at {parent_path}.{attr_name}.id.value AS {node.model_type.variable_name}")
+                    pipeline.append({
+                        "$lookup": {
+                            "from": f"{node.model_type}",
+                            "localField": f"{parent_path}.{attr_name}.id.value",
+                            "foreignField": "_id",
+                            "as": node.model_type.variable_name
+                        }
+                    })
+                    pipeline.append({
+                        "$unwind": {
+                            "path": f"${node.model_type.variable_name}"
+                        }
+                    })
+                    path_dict[node.model_type.variable_name] = node.model_type.variable_name
+            else:
+                if is_multiple:
+                    self._log.info(f"pipeline: add MULTPATH at {parent_path}.{attr_name} AS {node.model_type.variable_name}")
+                    pipeline.append({
+                        "$set": {
+                            node.model_type.variable_name: f"${parent_path}.{attr_name}"
+                        }
+                    })
+                    pipeline.append({
+                        "$unwind": {
+                            "path": ("$" + node.model_type.variable_name)
+                        }
+                    })
+                else:
+                    self._log.info(f"pipeline: add SINGPATH at {parent_path}.{attr_name} AS {node.model_type.variable_name}")
+                
+                # match on type
+                # TODO: this will fail for inherited types and will need fixing later on
+                node_match_criteria.append({
+                    f"{node.model_type.variable_name}._type": node.model_type.type_name
+                })
+                path_dict[node.model_type.variable_name] = node.model_type.variable_name
+                
+                if node.model_type.archetype_id_predicate is not None:
+                    node_match_criteria.append({
+                        f"{path_dict[node.model_type.variable_name]}.archetype_details.archetype_id.value" : {
+                                "$eq": node.model_type.archetype_id_predicate.value
+                        }})
+
+            node_match_criteria.append({
+                f"{node.model_type.variable_name}": {"$ne": None}
+            })
+
+            next_node_step = {}
+            node_match_criteria.append(next_node_step)
+
+            if node.negate_contains:
+                match_step["$nor"] = [{"$and": node_match_criteria}]
+            else:
+                match_step["$and"] = node_match_criteria
+
+            self._process_from_clause_recurse(node.model_type.type_name, node.model_type.variable_name, node.contains, pipeline, next_node_step, path_dict)
+        else:
+            raise AQLNotSupportedError("MongoDB/AQL/FROM: unsupported clause within FROM statement")
+
+    
+    def _process_from_clause(self, from_clause: AQLFromClause) -> tuple[str, list[object], dict[str, str]]:
+        """Takes contents of a FROM clause and produces aggregation pipeline stages plus a mapping
+        between named FROM clause variables and their path within the object created by the pipeline
+        stage.
+        
+        :returns: Tuple with 0: collection to selection from, 1: aggergation pipeline, 2: mapping from
+                  variable name to path within the object at the end of the pipeline.
+        :raises AQLExecuteFailure: If an invalid CONTAINS is given.
+        :raises AQLNotSupportedError: If an archetype predicate, AND, OR or NOT is found."""
+        t = from_clause.model_type_constraint
+
+        root_type = t.model_type.type_name
+        root_var = t.model_type.variable_name
+
+        path_dict = {
+            root_var: root_var
+        }
+        pipeline = []
+        match_step = {}
+
+        if t.model_type.archetype_id_predicate is not None:
+            pipeline.append({
+                "$match" : {
+                    "archetype_details.archetype_id.value": {
+                        "$eq": t.model_type.archetype_id_predicate.value
+                    }
+                }
+            })
+
+        pipeline.append({
+            "$project" : {
+                "_id": 0,
+                root_var: "$$ROOT"
+            }
+        })
+
+        self._process_from_clause_recurse(root_type, root_var, t.contains, pipeline, match_step, path_dict)
+
+        if t.negate_contains:
+            pipeline.append({
+                "$match": { "$nor": [match_step] }
+                }
+            )
+        else:
+            pipeline.append({
+                "$match": match_step
+            })
+
+        return (root_type, pipeline, path_dict)
+
+    def _aql_data_match_path_to_mdb_expression(self, dmp: AQLDataMatchPath) -> object:
+        project_obj = {}
+        current_project_obj = project_obj
+        last_project_obj = {}
+        for path_seg in reversed(dmp.path_segments):
+            if path_seg.predicate_string is not None and path_seg.predicate_string[:2] == "at" and len(path_seg.predicate_string) == 6:
+                current_project_obj["$arrayElemAt"] = [
+                            {"$map": 
+                                {"input": {
+                                    "$filter": {
+                                        "input": {
+                                            "$getField": {
+                                                "field": path_seg.attribute_id,
+                                                "input": {}
+                                            }
+                                        },
+                                        "as": "map_field",
+                                        "cond": {"$eq": ["$$map_field.archetype_node_id", path_seg.predicate_string]}
+                                    }
+                                }, 
+                                "as": "map_field",
+                                "in": "$$map_field"}},0]
+                last_project_obj = current_project_obj["$arrayElemAt"][0]["$map"]["input"]["$filter"]["input"]["$getField"]
+                current_project_obj = current_project_obj["$arrayElemAt"][0]["$map"]["input"]["$filter"]["input"]["$getField"]["input"]
+            elif path_seg.predicate_tree is not None:
+                raise AQLNotSupportedError("MongoDB/AQL/SELECT: Only [atXXXX] predicates are supported in SELECT paths, not more complex predicates")
+            else:
+                current_project_obj["$getField"] = {"field": path_seg.attribute_id, "input": {}}
+                last_project_obj = current_project_obj["$getField"]
+                current_project_obj = current_project_obj["$getField"]["input"]
+        last_project_obj["input"] = f"${dmp.variable_name}"
+        return project_obj
+
+
+    def _process_select_clause(self, select_clause: AQLSelectClause) -> tuple[object, list[tuple[str, str]]]:
+        """Takes the contents of a SELECT clause and produces the contents of a $project operation
+        plus the required column specifications for the return of an AQL RESULT_SET
+        :returns: Tuple with 0: contents of $project operation, 1: list of columns in RESULT_SET format"""
+        top_projects = {"_id": 0}
+        result_cols = []
+        for i in range(len(select_clause.result_columns)):
+            col = select_clause.result_columns[i]
+            col_val = col.value
+            col_nm = col.alias if col.alias is not None else f"#{str(i)}"
+            if isinstance(col_val, AQLDataMatchPath):
+                project_obj = self._aql_data_match_path_to_mdb_expression(col_val)
+                result_path = "".join([ps.as_aql() for ps in col_val.path_segments])
+                self._log.info(f"Will set {col_nm} to {str(project_obj)}")
+                top_projects[col_nm] = {"$ifNull": [project_obj, None]} # project_obj
+                result_cols.append((col_nm, result_path))
+            else:
+                raise AQLNotSupportedError("MongoDB/AQL/SELECT: Only data match column specifications are supported (not parameters nor function calls)")
+
+        return (top_projects, result_cols)
+
+    _AQL_COMPARISON_TO_MDB = {
+        AQLComparisonOperator.EQUAL : "$eq",
+        AQLComparisonOperator.GREATER_THAN : "$gt",
+        AQLComparisonOperator.GREATER_THAN_OR_EQUAL_TO: "$gte",
+        AQLComparisonOperator.NOT_EQUAL_TO: "$ne",
+        AQLComparisonOperator.SMALLER_THAN: "$lt",
+        AQLComparisonOperator.SMALLER_THAN_OR_EQUAL_TO: "$lte"
+    }
+
+    def _process_where_clause_recurse(self, node: AQLWhereTreeNode, add_field_dict: object, add_field_map: dict[str, str]) -> object:
+        """Recurses down a where node tree and returns the contents of the $match expression for this
+        part of the tree. Adds to the add_field_dict as it goes, using add_field_map to lookup the temporary
+        field name for a given path needed in the WHERE clause"""
+        t = node
+        if isinstance(t, AQLWhereTreeComparisonLeaf):
+            if isinstance(t.op1, AQLDataMatchPath):
+                if isinstance(t.op2.value, AQLPrimitiveLiteral):
+                    if t.op1.as_aql() not in add_field_map:
+                        new_field_name = f"pyehr-where-{str(uuid4())}"
+                        add_field_map[t.op1.as_aql()] = new_field_name
+                        add_field_dict[new_field_name] = self._aql_data_match_path_to_mdb_expression(t.op1)
+                    
+                    where_field_name = add_field_map[t.op1.as_aql()]
+                    
+                    self._log.info(f"Will set {where_field_name} to path {t.op1.as_aql()} and match with {str(t.op2.value.value)}")
+                    return {
+                        where_field_name: {self._AQL_COMPARISON_TO_MDB[t.operand]: str(t.op2.value.value)}
+                    }
+                else:
+                    raise AQLNotSupportedError("MongoDB/AQL/WHERE: Only literal values are supported as right operand for comparison expression in WHERE clause.")
+            else:
+                raise AQLNotSupportedError("MongoDB/AQL/WHERE: Only data match paths are supported as left operand for comparison expression in WHERE clause.")
+        elif isinstance(t, AQLWhereTreeBinaryExpr):
+            if t.operand == "OR":
+                return {
+                    "$or": [
+                        self._process_where_clause_recurse(t.op1, add_field_dict, add_field_map),
+                        self._process_where_clause_recurse(t.op2, add_field_dict, add_field_map)
+                    ]
+                }
+            else:
+                return {
+                    "$and": [
+                        self._process_where_clause_recurse(t.op1, add_field_dict, add_field_map),
+                        self._process_where_clause_recurse(t.op2, add_field_dict, add_field_map)
+                    ]
+                }
+        else:
+            raise AQLNotSupportedError("MongoDB/AQL/WHERE: Only singular comparison is supported.")
+
+
+
+    def _process_where_clause(self, where_clause: Optional[AQLWhereClause], pipeline: list):
+        """Takes the contents of a WHERE clause plus a pipeline produced by the FROM clause and adds
+        relevant pipeline stages to meet the filters of the where clause. Does not return a value."""
+        if where_clause is None:
+            return
+        t = where_clause.where_expression_tree
+        add_field_dict = {}
+        field_map = {}
+        match_obj = {
+            "$match": self._process_where_clause_recurse(t, add_field_dict, field_map)
+        }
+        pipeline.append({
+            "$addFields": add_field_dict
+        })
+        pipeline.append(match_obj)
+
+    def execute_aql_query(self, aql_query: AQLQuery, _mongomock_compatibility_fixes=False) -> AQLResultSet:
+        self._log.info("Executing AQL query: " + aql_query.as_aql())
+
+        # build the base lookup model from the FROM clause before refining
+        top_type, pipeline, path_dict = self._process_from_clause(aql_query.from_clause)
+
+        top_collect = self._database.get_collection(top_type)
+
+        self._process_where_clause(aql_query.where_clause, pipeline)
+
+        # project out paths from the SELECT clause
+        top_projects, result_cols = self._process_select_clause(aql_query.select_clause)
+
+        pipeline.append(
+            {
+                "$project": top_projects
+            }
+        )
+        self._log.info("Will run pipeline: " + str(pipeline) + "\n\n")
+        if _mongomock_compatibility_fixes:
+            r = list(top_collect.aggregate(pipeline))
+        else:
+            r = top_collect.aggregate(pipeline).to_list()
+
+        self._log.info(f"Result has {len(r)} rows")
+
+        # process the list of objects that MongoDB returns into a list of lists
+        result_rows = []
+        for doc in r:
+            result_rows.append(list(doc.values()))
+
+        r = AQLResultSet(
+            q=aql_query,
+            meta=AQLResultSetMetadata(created=Env.current_date_time(), generator="pyehr.server.database.mongodb", executed_aql=aql_query.as_aql(), other_metadata={"mongodb_pipeline": pipeline}),
+            columns=result_cols,
+            rows=result_rows)
+
+        return r
 
