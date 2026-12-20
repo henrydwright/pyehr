@@ -105,3 +105,16 @@ def test_decode_json_am_archetype_parses_description_and_translations():
         assert arch.translations["fi"].author["organisation"] == "Tietoevry, Finland"
         assert arch.description.original_author["organisation"] == "Ocean Informatics"
         assert arch.ontology.term_definition("at0000", "en").items["text"] == "Blood pressure"
+
+def test_decode_json_rm_ehr_ehr_status_rather_than_versioned_ehr_status():
+    # result of GET with /ehr from EHRBase
+    j_ehr_status_ref_issue = {"_type": "EHR", "system_id": {"_type": "HIER_OBJECT_ID", "value": "local.ehrbase.org"}, "ehr_id": {"_type": "HIER_OBJECT_ID", "value": "ac186902-5ac2-4e8e-9d29-9c5150814764"}, "ehr_status": {"_type": "OBJECT_REF", "namespace": "local", "type": "EHR_STATUS", "id": {"_type": "OBJECT_VERSION_ID", "value": "e67c53a4-de8b-49b7-8c22-4922baa4ba43::local.ehrbase.org::1"}}, "time_created": {"_type": "DV_DATE_TIME", "value": "2026-11-29T23:44:25.028138Z"}}
+
+    e : EHR = decode_json(j_ehr_status_ref_issue)
+
+    assert e.ehr_status.ref_type == "VERSIONED_EHR_STATUS"
+    assert isinstance(e.ehr_status.id, HierObjectID)
+    assert e.ehr_status.id.value == "e67c53a4-de8b-49b7-8c22-4922baa4ba43"
+    assert e.ehr_status.namespace == "local"
+
+    

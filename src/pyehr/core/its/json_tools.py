@@ -70,7 +70,8 @@ def decode_json(json_obj: dict,
                 flag_ignore_missing_ehr_access_on_ehr: bool = True,
                 flag_ignore_missing_archetype_details_on_ehr_status: bool = True,
                 flag_infer_missing_type_details: bool = True,
-                flag_replace_empty_dv_text_with_null: bool = True) -> Union[AnyClass, list[AnyClass]]:
+                flag_replace_empty_dv_text_with_null: bool = True,
+                flag_take_ehr_status_object_ref_for_versioned_ehr_status: bool = True) -> Union[AnyClass, list[AnyClass]]:
     """Decodes Python objects (from JSON) to pyehr.core objects.
     
     :param python_params: (Optional) Dict of Python parameters to provide at class creation (e.g. for references to parents)
@@ -92,7 +93,10 @@ def decode_json(json_obj: dict,
     :param flag_infer_missing_type_details: (Optional, default=True) If a '_type' parameter is missing, still try to decode using a target type
                                                                      based on the JSON ITS schema.
     :param flag_replace_empty_dv_text_with_null: (Optional, default=True) If an empty DV_TEXT (i.e. DV_TEXT without value) is encountered, ignore this
-                                                                          and replace it with `None` in any relevant object. Sometimes EHRBase does this."""
+                                                                          and replace it with `None` in any relevant object. Sometimes EHRBase does this.
+    :param flag_take_ehr_status_object_ref_for_versioned_ehr_status: (Optional, default=True) If EHR.ehr_status.type is 'EHR_STATUS' rather than 'VERSIONED_EHR_STATUS'
+                                                                                              as per the specification (EHRBase does this), take the object ID from the 
+                                                                                              object version ID and replace with the correct VERSIONED_EHR_STATUS reference."""
 
     if terminology_service is None:
         terminology_service = PyehrGlobalTerminologyService.get_global_terminology_service()
@@ -224,6 +228,11 @@ def decode_json(json_obj: dict,
     elif target_type == "EHR":
         if flag_ignore_missing_ehr_access_on_ehr and not "ehr_access" in json_obj:
             arg_dict["ehr_access"] = ObjectRef("null", "VERSIONED_EHR_ACCESS", HierObjectID("00000000-0000-0000-0000-000000000000"))
+        if flag_take_ehr_status_object_ref_for_versioned_ehr_status and "type" in json_obj["ehr_status"] and json_obj["ehr_status"]["type"] == "EHR_STATUS" and isinstance(arg_dict["ehr_status"].id, ObjectVersionID):
+            old_es = arg_dict["ehr_status"]
+            new_es_id = HierObjectID(old_es.id.value.split("::")[0])
+            arg_dict["ehr_status"] = ObjectRef(old_es.namespace, "VERSIONED_EHR_STATUS", new_es_id)
+
     elif target_type == "DV_IDENTIFIER":
         # pyehr uses 'id_type' to avoid collision with Python 'type'
         if "type" in arg_dict:

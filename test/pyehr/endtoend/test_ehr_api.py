@@ -139,7 +139,7 @@ def test_025_get_ehr_status_at_time_no_time_provided(c):
     assert resp.pyehr_obj.subject.external_ref.id.value == "9449306583"
 
 def test_030_get_ehr_status_at_time_in_future(c):
-    resp = c.ehr_status.get_ehr_status_at_time(DEFINED_EHR_ID, ISODateTime("20261201T200000Z"))
+    resp = c.ehr_status.get_ehr_status_at_time(DEFINED_EHR_ID, ISODateTime("21001201T200000Z"))
     assert resp.inner_response.status_code == 200
 
 def test_035_update_ehr_status(c):
