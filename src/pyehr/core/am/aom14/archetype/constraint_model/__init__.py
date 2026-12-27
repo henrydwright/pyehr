@@ -273,7 +273,12 @@ class CDefinedObject(CObject):
 
         if self.node_id != "":
             if isinstance(a_value, Locatable):
-                if self.node_id != a_value.archetype_node_id:
+                if isinstance(self, CArchetypeRoot):
+                    if self.archetype_id.value != a_value.archetype_node_id:
+                        if raise_exceptions:
+                            raise ValueError(f"{self.archetype_id.value} (ROOT): expected node_id of {self.archetype_id.value} but found {a_value.archetype_node_id}")
+                        return False
+                elif self.node_id != a_value.archetype_node_id:
                     if raise_exceptions:
                         raise ValueError(f"{self.node_id}: expected node_id of {self.node_id} but found {a_value.archetype_node_id}")
                     return False
@@ -696,8 +701,12 @@ class CComplexObject(CDefinedObject):
 
                     # build up the occurences constraints we need to check
                     for child in attribute.children:
-                        occur_dict[child.node_id] = child.occurrences
-                        constraint_dict[child.node_id] = child
+                        if isinstance(child, CArchetypeRoot):
+                            occur_dict[child.archetype_id.value] = child.occurrences
+                            constraint_dict[child.archetype_id.value] = child
+                        else:
+                            occur_dict[child.node_id] = child.occurrences
+                            constraint_dict[child.node_id] = child
 
                     count_dict = {}
                     items_dict = {}

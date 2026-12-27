@@ -3,7 +3,7 @@
         "_type": "DV_TEXT",
         "value": "Simple Template Instance"
     },
-    "archetype_node_id": "at0000",
+    "archetype_node_id": "openEHR-EHR-COMPOSITION.simple.v0",
     "archetype_details": {
         "_type": "ARCHETYPED",
         "archetype_id": {
@@ -53,7 +53,7 @@
                 "_type": "DV_TEXT",
                 "value": "evaluation"
             },
-            "archetype_node_id": "at0000",
+            "archetype_node_id": "openEHR-EHR-EVALUATION.simple_evaluation.v0",
             "archetype_details": {
                 "_type": "ARCHETYPED",
                 "archetype_id": {

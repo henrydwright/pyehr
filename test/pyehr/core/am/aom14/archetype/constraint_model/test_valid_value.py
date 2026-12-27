@@ -2368,7 +2368,7 @@ def test_template_instance_valid():
 
             comp2 = Composition(
                 name=DVText("wrong comp"),
-                archetype_node_id="at0000",
+                archetype_node_id="openEHR-EHR-COMPOSITION.simple.v0",
                 language=CodePhrase("ISO_639-1", "en"),
                 territory=CodePhrase("ISO_3166-1", "GB"),
                 category=DVCodedText("event", defining_code=CodePhrase("openehr", "433")),
@@ -2379,7 +2379,7 @@ def test_template_instance_valid():
 
             comp : Composition = decode_json(json.loads(f2.read()))
 
-            assert template.instance_valid(comp) == True
+            assert template.instance_valid(comp, raise_exceptions=True) == True
 
             comp.category = DVCodedText("report", CodePhrase("openehr", "815"))
 
