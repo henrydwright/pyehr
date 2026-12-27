@@ -2385,6 +2385,15 @@ def test_template_instance_valid():
 
             assert template.instance_valid(comp) == False
 
+def test_c_defined_object_event_types():
+    with open("test/pyehr/core/am/aom14/archetype/constraint_model/simpleTemplate.xml", "r") as f1:
+        with open("test/pyehr/core/am/aom14/archetype/constraint_model/simpleTemplateInstanceObservation.json", "r") as f2:
+            template : OperationalTemplate = decode_xml(f1.read())
+
+            comp : Composition = decode_json(json.loads(f2.read()))
+
+            assert template.instance_valid(comp, raise_exceptions=True) == True
+
 def test_c_code_reference_valid_value(constraint_resolver):
     obj = DVCodedText(
         "Tent",
