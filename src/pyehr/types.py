@@ -1,6 +1,6 @@
 from pyehr.core.am.aom14.archetype import Archetype
 from pyehr.core.am.aom14.archetype.assertion import Assertion, AssertionVariable, ExprBinaryOperator, ExprItem, ExprLeaf, ExprUnaryOperator
-from pyehr.core.am.aom14.archetype.constraint_model import AMNonTerminalState, AMStateMachine, AMTerminalState, AMTransition, ArchetypeInternalRef, ArchetypeSlot, CArchetypeRoot, CCodePhrase, CComplexObject, CDVOrdinal, CDVQuantity, CDVState, CDomainPlaceholder, CMultipleAttribute, CPrimitiveObject, CQuantityItem, CSingleAttribute, ConstraintRef
+from pyehr.core.am.aom14.archetype.constraint_model import AMNonTerminalState, AMStateMachine, AMTerminalState, AMTransition, ArchetypeInternalRef, ArchetypeSlot, CArchetypeRoot, CCodePhrase, CCodeReference, CComplexObject, CDVOrdinal, CDVQuantity, CDVState, CDomainPlaceholder, CMultipleAttribute, CPrimitiveObject, CQuantityItem, CSingleAttribute, ConstraintRef
 from pyehr.core.am.aom14.archetype.constraint_model.primitive import CBoolean, CDate, CDateTime, CDuration, CInteger, CReal, CString, CTime
 from pyehr.core.am.aom14.archetype.ontology import ArchetypeOntology, ArchetypeTerm, CodeDefinitionSet, ConstraintBindingItem, ConstraintBindingSet, TermBindingItem, TermBindingSet
 from pyehr.core.am.opt14 import FlatArchetypeOntology, TViewConstraint, TView, OperationalTemplate
@@ -198,6 +198,7 @@ OPENEHR_TYPE_MAP = {
     "C_COMPLEX_OBJECT": CComplexObject,
     "C_PRIMITIVE_OBJECT": CPrimitiveObject,
     "C_CODE_PHRASE": CCodePhrase,
+    "C_CODE_REFERENCE": CCodeReference,
     "ARCHETYPE_SLOT": ArchetypeSlot,
     "ARCHETYPE_INTERNAL_REF": ArchetypeInternalRef,
     "CONSTRAINT_REF": ConstraintRef,

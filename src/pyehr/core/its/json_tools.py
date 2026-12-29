@@ -153,10 +153,14 @@ def decode_json(json_obj: dict,
             type_hint = None
             
             # TODO: replace this with proper hinting and lookups from the schema
-            if flag_infer_missing_type_details and target_type == "EHR_STATUS" and param_name == "archetype_details":
+            if flag_infer_missing_type_details and (target_type == "EHR_STATUS" or target_type == "COMPOSITION" or target_type == "EVALUATION" or target_type == "OBSERVATION") and param_name == "archetype_details":
                 type_hint = "ARCHETYPED"
             elif flag_infer_missing_type_details and target_type == "ARCHETYPED" and param_name == "archetype_id":
                 type_hint = "ARCHETYPE_ID"
+            elif flag_infer_missing_type_details and target_type == "ARCHETYPED" and param_name == "template_id":
+                type_hint = "TEMPLATE_ID"
+            elif flag_infer_missing_type_details and target_type == "OBSERVATION" and (param_name == "data" or param_name == "state"):
+                type_hint = "HISTORY"
             arg_dict[param_name] = decode_json(param, target=type_hint, terminology_service=terminology_service)
         elif type(param) == list:
             if len(param) > 0:

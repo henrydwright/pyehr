@@ -14,9 +14,9 @@
         <other_details id="original_namespace"></other_details>
         <other_details id="original_publisher"></other_details>
         <other_details id="custodian_namespace"></other_details>
-        <other_details id="sem_ver">0.4.0</other_details>
+        <other_details id="sem_ver">0.5.0</other_details>
         <other_details id="build_uid"></other_details>
-        <other_details id="MD5-CAM-1.0.1">c560f1836d20d2fcac996455baf9fe8d</other_details>
+        <other_details id="MD5-CAM-1.0.1">34a578cc5469b0a35ff8fd80eae8b44c</other_details>
         <other_details id="PARENT:MD5-CAM-1.0.1">222d71051185cab0d86da23e242eaa30</other_details>
         <details>
             <language>
@@ -267,6 +267,67 @@
                                     </children>
                                 </attributes>
                             </children>
+                            <children xsi:type="C_COMPLEX_OBJECT">
+                                <rm_type_name>ELEMENT</rm_type_name>
+                                <occurrences>
+                                    <lower_included>true</lower_included>
+                                    <upper_included>true</upper_included>
+                                    <lower_unbounded>false</lower_unbounded>
+                                    <upper_unbounded>false</upper_unbounded>
+                                    <lower>0</lower>
+                                    <upper>1</upper>
+                                </occurrences>
+                                <node_id>at0007</node_id>
+                                <attributes xsi:type="C_SINGLE_ATTRIBUTE">
+                                    <rm_attribute_name>value</rm_attribute_name>
+                                    <existence>
+                                        <lower_included>true</lower_included>
+                                        <upper_included>true</upper_included>
+                                        <lower_unbounded>false</lower_unbounded>
+                                        <upper_unbounded>false</upper_unbounded>
+                                        <lower>0</lower>
+                                        <upper>1</upper>
+                                    </existence>
+                                    <match_negated>false</match_negated>
+                                    <children xsi:type="C_COMPLEX_OBJECT">
+                                        <rm_type_name>DV_CODED_TEXT</rm_type_name>
+                                        <occurrences>
+                                            <lower_included>true</lower_included>
+                                            <upper_included>true</upper_included>
+                                            <lower_unbounded>false</lower_unbounded>
+                                            <upper_unbounded>false</upper_unbounded>
+                                            <lower>1</lower>
+                                            <upper>1</upper>
+                                        </occurrences>
+                                        <node_id></node_id>
+                                        <attributes xsi:type="C_SINGLE_ATTRIBUTE">
+                                            <rm_attribute_name>defining_code</rm_attribute_name>
+                                            <existence>
+                                                <lower_included>true</lower_included>
+                                                <upper_included>true</upper_included>
+                                                <lower_unbounded>false</lower_unbounded>
+                                                <upper_unbounded>false</upper_unbounded>
+                                                <lower>1</lower>
+                                                <upper>1</upper>
+                                            </existence>
+                                            <match_negated>false</match_negated>
+                                            <children xsi:type="C_CODE_REFERENCE">
+                                                <rm_type_name>CODE_PHRASE</rm_type_name>
+                                                <occurrences>
+                                                    <lower_included>true</lower_included>
+                                                    <upper_included>true</upper_included>
+                                                    <lower_unbounded>false</lower_unbounded>
+                                                    <upper_unbounded>false</upper_unbounded>
+                                                    <lower>0</lower>
+                                                    <upper>1</upper>
+                                                </occurrences>
+                                                <node_id></node_id>
+                                                <referenceSetUri>http://snomed.info/sct?fhir_vs=ecl%2F%3C14679004</referenceSetUri>
+                                            </children>
+                                        </attributes>
+                                    </children>
+                                </attributes>
+                            </children>
                             <cardinality>
                                 <is_ordered>false</is_ordered>
                                 <is_unique>false</is_unique>
@@ -334,6 +395,10 @@
                 </term_definitions>
                 <term_definitions code="at0006">
                     <items id="text">blocks</items>
+                    <items id="description"></items>
+                </term_definitions>
+                <term_definitions code="at0007">
+                    <items id="text">ECL Test</items>
                     <items id="description"></items>
                 </term_definitions>
             </children>
@@ -460,6 +525,72 @@
                                                     </children>
                                                 </attributes>
                                             </children>
+                                            <children xsi:type="C_COMPLEX_OBJECT">
+                                                <rm_type_name>ELEMENT</rm_type_name>
+                                                <occurrences>
+                                                    <lower_included>true</lower_included>
+                                                    <upper_included>true</upper_included>
+                                                    <lower_unbounded>false</lower_unbounded>
+                                                    <upper_unbounded>false</upper_unbounded>
+                                                    <lower>0</lower>
+                                                    <upper>1</upper>
+                                                </occurrences>
+                                                <node_id>at0005</node_id>
+                                                <attributes xsi:type="C_SINGLE_ATTRIBUTE">
+                                                    <rm_attribute_name>value</rm_attribute_name>
+                                                    <existence>
+                                                        <lower_included>true</lower_included>
+                                                        <upper_included>true</upper_included>
+                                                        <lower_unbounded>false</lower_unbounded>
+                                                        <upper_unbounded>false</upper_unbounded>
+                                                        <lower>0</lower>
+                                                        <upper>1</upper>
+                                                    </existence>
+                                                    <match_negated>false</match_negated>
+                                                    <children xsi:type="C_COMPLEX_OBJECT">
+                                                        <rm_type_name>DV_CODED_TEXT</rm_type_name>
+                                                        <occurrences>
+                                                            <lower_included>true</lower_included>
+                                                            <upper_included>true</upper_included>
+                                                            <lower_unbounded>false</lower_unbounded>
+                                                            <upper_unbounded>false</upper_unbounded>
+                                                            <lower>1</lower>
+                                                            <upper>1</upper>
+                                                        </occurrences>
+                                                        <node_id></node_id>
+                                                        <attributes xsi:type="C_SINGLE_ATTRIBUTE">
+                                                            <rm_attribute_name>defining_code</rm_attribute_name>
+                                                            <existence>
+                                                                <lower_included>true</lower_included>
+                                                                <upper_included>true</upper_included>
+                                                                <lower_unbounded>false</lower_unbounded>
+                                                                <upper_unbounded>false</upper_unbounded>
+                                                                <lower>1</lower>
+                                                                <upper>1</upper>
+                                                            </existence>
+                                                            <match_negated>false</match_negated>
+                                                            <children xsi:type="C_CODE_PHRASE">
+                                                                <rm_type_name>CODE_PHRASE</rm_type_name>
+                                                                <occurrences>
+                                                                    <lower_included>true</lower_included>
+                                                                    <upper_included>true</upper_included>
+                                                                    <lower_unbounded>false</lower_unbounded>
+                                                                    <upper_unbounded>false</upper_unbounded>
+                                                                    <lower>0</lower>
+                                                                    <upper>1</upper>
+                                                                </occurrences>
+                                                                <node_id></node_id>
+                                                                <terminology_id>
+                                                                    <value>SNOMED-CT</value>
+                                                                </terminology_id>
+                                                                <code_list>257256000</code_list>
+                                                                <code_list>159412009</code_list>
+                                                                <code_list>1070911000000109</code_list>
+                                                            </children>
+                                                        </attributes>
+                                                    </children>
+                                                </attributes>
+                                            </children>
                                             <cardinality>
                                                 <is_ordered>false</is_ordered>
                                                 <is_unique>false</is_unique>
@@ -492,6 +623,10 @@
                 <archetype_id>
                     <value>openEHR-EHR-OBSERVATION.simple_observation.v0</value>
                 </archetype_id>
+                <term_definitions code="at0000">
+                    <items id="text">simple_observation</items>
+                    <items id="description">simple_observation</items>
+                </term_definitions>
                 <term_definitions code="at0001">
                     <items id="text">History</items>
                     <items id="description">@ internal @</items>
@@ -508,9 +643,18 @@
                     <items id="text">Patient alive</items>
                     <items id="description"></items>
                 </term_definitions>
-                <term_definitions code="at0000">
-                    <items id="text">simple_observation</items>
-                    <items id="description">simple_observation</items>
+                <term_definitions code="at0005">
+                    <items id="text">Some Text</items>
+                    <items id="description"></items>
+                </term_definitions>
+                <term_definitions code="SNOMED-CT::257256000">
+                    <items id="text">Supermarket trolley</items>
+                </term_definitions>
+                <term_definitions code="SNOMED-CT::159412009">
+                    <items id="text">Manager - supermarket (occupation)</items>
+                </term_definitions>
+                <term_definitions code="SNOMED-CT::1070911000000109">
+                    <items id="text">Difficulty shopping in supermarket (finding)</items>
                 </term_definitions>
             </children>
             <cardinality>
