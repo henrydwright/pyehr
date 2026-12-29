@@ -150,6 +150,7 @@ class UpdateVersion[T](AnyClass):
         draft = self._inner_original_version.as_json()
         del draft["contribution"]
         del draft["uid"]
+        del draft["_type"]
 
         del draft["commit_audit"]
         draft["commit_audit"] = self.commit_audit.as_json()

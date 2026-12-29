@@ -167,7 +167,6 @@ class DVMultimedia(DVEncapsulated):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_MULTIMEDIA.json
         draft = super().as_json()
-        draft["_type"] = "DV_MULTIMEDIA"
         draft["media_type"] = self.media_type.as_json()
         draft["size"] = int(self.size)
         if self.alternate_text is not None:
@@ -184,6 +183,7 @@ class DVMultimedia(DVEncapsulated):
             draft["integrity_check_algorithm"] = self.integrity_check_algorithm.as_json()
         if self.thumbnail is not None:
             draft["thumbnail"] = self.thumbnail.as_json()
+        draft["_type"] = "DV_MULTIMEDIA"
         return draft
         
 
@@ -216,7 +216,7 @@ class DVParsable(DVEncapsulated):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_PARSABLE.json
         draft = super().as_json()
-        draft["_type"] = "DV_PARSABLE"
         draft["value"] = self.value
         draft["formalism"] = self.formalism
+        draft["_type"] = "DV_PARSABLE"
         return draft

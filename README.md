@@ -37,17 +37,17 @@ print(json.dumps(text.as_json(), indent=1))
 ```
 ```json
 {
- "_type": "DV_TEXT",
  "value": "Hello, world!",
  "language": {
-  "_type": "CODE_PHRASE",
   "terminology_id": {
-   "_type": "TERMINOLOGY_ID",
-   "value": "ISO_639-1"
+   "value": "ISO_639-1",
+   "_type": "TERMINOLOGY_ID"
   },
   "code_string": "en-gb",
-  "preferred_term": "English (United Kingdom)"
- }
+  "preferred_term": "English (United Kingdom)",
+  "_type": "CODE_PHRASE"
+ },
+ "_type": "DV_TEXT"
 }
 ```
 

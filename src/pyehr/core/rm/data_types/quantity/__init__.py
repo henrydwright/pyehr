@@ -274,7 +274,6 @@ class DVInterval[T](DataValue, IXMLSupport):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_INTERVAL.json
         draft = {
-            "_type": "DV_INTERVAL",
             "lower_unbounded": self.value.lower_unbounded,
             "upper_unbounded": self.value.upper_unbounded,
             "lower_included": self.value.lower_included,
@@ -284,6 +283,7 @@ class DVInterval[T](DataValue, IXMLSupport):
             draft["lower"] = self.value.lower.as_json()
         if self.value.upper is not None:
             draft["upper"] = self.value.upper.as_json()
+        draft["_type"] = "DV_INTERVAL"
         return draft
     
     def as_xml(self, root_tag = None):
@@ -342,9 +342,9 @@ class ReferenceRange(AnyClass):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/REFERENCE_RANGE.json
         return {
-            "_type" : "REFERENCE_RANGE",
             "range": self.range.as_json(),
-            "meaning": self.meaning.as_json()
+            "meaning": self.meaning.as_json(),
+            "_type" : "REFERENCE_RANGE"
         }
     
     def as_xml(self, root_tag=None):
@@ -415,9 +415,9 @@ class DVOrdinal(DVOrdered):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_ORDINAL.json
         draft = super().as_json()
-        draft["_type"] = "DV_ORDINAL"
         draft["value"] = int(self.value) if not self._flag_float_value else float(self.value)
         draft["symbol"] = self.symbol.as_json()
+        draft["_type"] = "DV_ORDINAL"
         return draft
     
     def as_xml(self, root_tag=None):
@@ -487,9 +487,9 @@ class DVScale(DVOrdered):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_SCALE.json
         draft = super().as_json()
-        draft["_type"] = "DV_SCALE"
         draft["value"] = float(self.value)
         draft["symbol"] = self.symbol.as_json()
+        draft["_type"] = "DV_SCALE"
         return draft
     
     def as_xml(self, root_tag=None):
@@ -919,7 +919,6 @@ class DVQuantity(DVAmount):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_QUANTITY.json
         draft = super().as_json()
-        draft["_type"] = "DV_QUANTITY"
         draft["magnitude"] = float(self._value)
         draft["units"] = self.units
         if self.precision is not None:
@@ -928,6 +927,7 @@ class DVQuantity(DVAmount):
             draft["units_system"] = self.units_system
         if self.units_display_name is not None:
             draft["units_display_name"] = self.units_display_name
+        draft["_type"] = "DV_QUANTITY"
         return draft
     
     def as_xml(self, root_tag=None):
@@ -1004,8 +1004,8 @@ class DVCount(DVAmount):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_COUNT.json
         draft = super().as_json()
-        draft["_type"] = "DV_COUNT"
         draft["magnitude"] = int(self._value)
+        draft["_type"] = "DV_COUNT"
         return draft
     
     def as_xml(self, root_tag=None):
@@ -1225,12 +1225,12 @@ class DVProportion(DVAmount):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_PROPORTION.json
         draft = super().as_json()
-        draft["_type"] = "DV_PROPORTION"
         draft["numerator"] = float(self.numerator)
         draft["denominator"] = float(self.denominator)
         draft["type"] = int(self.proportion_type)
         if self.precision is not None:
             draft["precision"] = int(self.precision)
+        draft["_type"] = "DV_PROPORTION"
         return draft
     
     def as_xml(self, root_tag=None):

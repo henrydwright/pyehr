@@ -255,7 +255,6 @@ class FeederAuditDetails(AnyClass):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Common/FEEDER_AUDIT_DETAILS.json
         draft = {
-            "_type": "FEEDER_AUDIT_DETAILS",
             "system_id": self.system_id,
         }
         if self.location is not None:
@@ -271,6 +270,7 @@ class FeederAuditDetails(AnyClass):
         if self.other_details is not None:
             draft["other_details"] = self.other_details.as_json()
         
+        draft["_type"] = "FEEDER_AUDIT_DETAILS"
         return draft
 
 class FeederAudit(AnyClass):
@@ -325,7 +325,6 @@ class FeederAudit(AnyClass):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Common/FEEDER_AUDIT.json
         draft = {
-            "_type": "FEEDER_AUDIT",
             "originating_system_audit": self.originating_system_audit.as_json()
         }
         
@@ -338,6 +337,7 @@ class FeederAudit(AnyClass):
         if self.feeder_system_audit is not None:
             draft["feeder_system_audit"] = self.feeder_system_audit.as_json()
             
+        draft["_type"] = "FEEDER_AUDIT"
         return draft
 
 
@@ -391,10 +391,10 @@ class Link(AnyClass):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Common/LINK.json
         return {
-            "_type": "LINK",
             "meaning": self.meaning.as_json(),
             "type": self.link_type.as_json(),
-            "target": self.target.as_json()
+            "target": self.target.as_json(),
+            "_type": "LINK"
         }
 
 class Archetyped(AnyClass):
@@ -437,12 +437,12 @@ class Archetyped(AnyClass):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Common/ARCHETYPED.json
         draft = {
-            "_type": "ARCHETYPED",
             "archetype_id": self.archetype_id.as_json(),
             "rm_version": self.rm_version
         }
         if self.template_id is not None:
             draft["template_id"] = self.template_id.as_json()
+        draft["_type"] = "ARCHETYPED"
         return draft
 
 class Locatable(Pathable):

@@ -54,8 +54,8 @@ class DVUri(DataValue, IXMLSupport):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_URI.json
         return {
-            "_type": "DV_URI",
-            "value": self.value
+            "value": self.value,
+            "_type": "DV_URI"
         }
     
     def as_xml(self, root_tag = None):
@@ -88,5 +88,6 @@ class DVEHRUri(DVUri):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_EHR_URI.json
         draft = super().as_json()
+        draft.pop("_type", None) # from the parent class, re-added last below
         draft["_type"] = "DV_EHR_URI"
         return draft

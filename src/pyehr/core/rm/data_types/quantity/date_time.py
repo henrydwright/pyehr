@@ -135,8 +135,8 @@ class DVDuration(DVAmount):
     
     def as_json(self):
         draft = super().as_json()
-        draft["_type"] = "DV_DURATION"
         draft["value"] = self.as_string()
+        draft["_type"] = "DV_DURATION"
         return draft
     
     def as_xml(self, root_tag=None):

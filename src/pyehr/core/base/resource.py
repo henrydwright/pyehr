@@ -145,7 +145,6 @@ class ResourceDescription(AnyClass, IXMLSupport):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Resource/RESOURCE_DESCRIPTION.json
         # TODO: the spec and the JSON schema (as for all resource classes it seems, disagree) so going with the ITS as this is in use
         draft = {
-            "_type": "RESOURCE_DESCRIPTION",
             "original_author": self.original_author,
             "lifecycle_state": self.lifecycle_state
         }
@@ -181,6 +180,7 @@ class ResourceDescription(AnyClass, IXMLSupport):
         if self.other_details is not None:
             draft["other_details"] = self.other_details
 
+        draft["_type"] = "RESOURCE_DESCRIPTION"
         return draft
     
     def as_xml(self, root_tag = None):
@@ -345,7 +345,6 @@ class TranslationDetails(AnyClass, IXMLSupport):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Resource/TRANSLATION_DETAILS.json
         # TODO: the JSON schema disagrees with the specification on the properties of the class, go with spec and modify JSON schema
         draft = {
-            "_type": "TRANSLATION_DETAILS",
             "language": self.language.as_json(),
             "author": self.author,
         }
@@ -357,6 +356,7 @@ class TranslationDetails(AnyClass, IXMLSupport):
             draft["version_last_translated"] = self.version_last_translated
         if self.other_contributors is not None:
             draft["other_contributors"] = self.other_contributors
+        draft["_type"] = "TRANSLATION_DETAILS"
         return draft
     
     def as_xml(self, root_tag = None):
@@ -672,7 +672,6 @@ class ResourceDescriptionItem(AnyClass, IXMLSupport):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Resource/RESOURCE_DESCRIPTION_ITEM.json
         # TODO: JSON schema disagrees with spec on the fields of the class (missing copyright and has other_details as required), going with spec rather than schema (and change local schema)
         draft = {
-            "_type": "RESOURCE_DESCRIPTION_ITEM",
             "language": self.language.as_json(),
             "purpose": self.purpose
         }
@@ -686,6 +685,7 @@ class ResourceDescriptionItem(AnyClass, IXMLSupport):
             draft["original_resource_uri"] = self.original_resource_uri
         if self.other_details is not None:
             draft["other_details"] = self.other_details
+        draft["_type"] = "RESOURCE_DESCRIPTION_ITEM"
         return draft
     
     def as_xml(self, root_tag = None):
