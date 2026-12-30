@@ -32,8 +32,8 @@ class DVBoolean(DataValue):
     
     def as_json(self):
         return {
-            "_type": "DV_BOOLEAN",
-            "value": self.value
+            "value": self.value,
+            "_type": "DV_BOOLEAN"
         }
 
 class DVState(DataValue, IXMLSupport):
@@ -62,9 +62,9 @@ class DVState(DataValue, IXMLSupport):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_STATE.json
         return {
-            "_type": "DV_STATE",
             "value": self.value.as_json(),
-            "is_terminal": self.is_terminal
+            "is_terminal": self.is_terminal,
+            "_type": "DV_STATE"
         }
     
     def as_xml(self, root_tag = None):
@@ -123,7 +123,6 @@ class DVIdentifier(DataValue, IXMLSupport):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_IDENTIFIER.json
         draft = {
-            "_type": "DV_IDENTIFIER",
             "id": self.id
         }
         if self.issuer is not None:
@@ -132,6 +131,7 @@ class DVIdentifier(DataValue, IXMLSupport):
             draft["type"] = self.type
         if self.assigner is not None:
             draft["assigner"] = self.assigner
+        draft["_type"] = "DV_IDENTIFIER"
         return draft
     
     def as_xml(self, root_tag = None):

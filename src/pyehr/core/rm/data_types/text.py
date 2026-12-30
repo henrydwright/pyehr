@@ -55,12 +55,12 @@ class CodePhrase(AnyClass, IXMLSupport):
     
     def as_json(self):
         j = {
-            "_type": "CODE_PHRASE",
             "terminology_id": self.terminology_id.as_json(),
             "code_string": self.code_string
         }
         if self.preferred_term is not None:
             j["preferred_term"] = self.preferred_term
+        j["_type"] = "CODE_PHRASE"
         return j
     
     def as_xml(self, root_tag=None):
@@ -160,12 +160,12 @@ class TermMapping(AnyClass, IXMLSupport):
     
     def as_json(self):
         draft = {
-            "_type": "TERM_MAPPING",
             "match": str(self.match),
             "target": self.target.as_json()
         }
         if self.purpose is not None:
             draft["purpose"] = self.purpose.as_json()
+        draft["_type"] = "TERM_MAPPING"
         return draft
     
     def as_xml(self, root_tag = None):
@@ -289,7 +289,6 @@ class DVText(DataValue, IXMLSupport):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_TEXT.json
         draft = {
-            "_type": "DV_TEXT",
             "value": self.value
         }
         if self.hyperlink is not None:
@@ -305,6 +304,7 @@ class DVText(DataValue, IXMLSupport):
             for mapping in self.mappings:
                 mappings.append(mapping.as_json())
             draft["mappings"] = mappings
+        draft["_type"] = "DV_TEXT"
         return draft
     
     def as_xml(self, root_tag = None):
@@ -384,8 +384,9 @@ class DVCodedText(DVText):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Data_types/DV_CODED_TEXT.json
         draft = super().as_json()
-        draft["_type"] = "DV_CODED_TEXT"
+        draft.pop("_type", None) # from the parent class, re-added last below
         draft["defining_code"] = self.defining_code.as_json()
+        draft["_type"] = "DV_CODED_TEXT"
         return draft
     
     def as_xml(self, root_tag=None):
@@ -436,6 +437,6 @@ class DVParagraph(DataValue):
         for item in self.items:
             json_items.append(item.as_json())
         return {
-            "_type": "DV_PARAGRAPH",
-            "items": json_items
+            "items": json_items,
+            "_type": "DV_PARAGRAPH"
         }

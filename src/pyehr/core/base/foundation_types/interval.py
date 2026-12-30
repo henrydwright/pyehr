@@ -141,7 +141,6 @@ class Interval[T : ordered](AnyClass, IXMLSupport):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Foundation_types/Interval.json
         draft = {
-            "_type": "INTERVAL",
             "lower_unbounded": self.lower_unbounded,
             "upper_unbounded": self.upper_unbounded,
             "lower_included": self.lower_included,
@@ -165,6 +164,7 @@ class Interval[T : ordered](AnyClass, IXMLSupport):
                 draft["upper"] = float(self._upper)
             else:
                 draft["upper"] = self._upper
+        draft["_type"] = "INTERVAL"
         return draft
     
     def as_xml(self, root_tag = None, dv_interval_ordering=False):

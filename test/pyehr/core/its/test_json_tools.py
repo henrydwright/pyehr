@@ -1524,3 +1524,33 @@ def test_its_json_pyehr_pyehr_access_control_policy_item():
     )
 
     assert_seri_deseri_equal(t_papi)
+
+def _assert_type_is_last(json_value):
+    if isinstance(json_value, dict):
+        if "_type" in json_value:
+            assert list(json_value)[-1] == "_type", f"_type is not last in {json_value}"
+        for v in json_value.values():
+            _assert_type_is_last(v)
+    elif isinstance(json_value, list):
+        for v in json_value:
+            _assert_type_is_last(v)
+
+@pytest.mark.parametrize("obj", [
+    # all attributes are always present
+    ISODate("2026-05-07"),
+    DVBoolean(True),
+    # has optional attributes
+    TerminologyCode("SNOMED-CT", "1234", terminology_version="2026", uri=Uri("http://example.com/1234")),
+    DVText("Hello", language=CodePhrase(TerminologyID("ISO_639-1"), "en-gb", "English (United Kingdom)")),
+    # parent class has its own _type
+    DVCodedText("Hello", CodePhrase(TerminologyID("local"), "at0001")),
+    DVEHRUri("ehr://system/123"),
+    PartyRef("DEMOGRAPHIC", "PERSON", HierObjectID("4a23a2b4-deb0-4235-b306-cf14c26f41c7")),
+    # parent class has attributes but no _type
+    DVQuantity(1.5, "mm", CodePhrase(TerminologyID("local"), "at0001")),
+    DVParsable("<b>Hello</b>", "text/html")
+], ids=lambda obj: type(obj).__name__)
+def test_json_type_is_last(obj):
+    result = obj.as_json()
+    assert "_type" in result
+    _assert_type_is_last(result)

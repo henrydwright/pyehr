@@ -147,11 +147,11 @@ class PartyIdentified(PartyProxy):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Common/PARTY_IDENTIFIED.json
         draft = super().as_json()
-        draft["_type"] = "PARTY_IDENTIFIED"
         if self.name is not None:
             draft["name"] = self.name
         if self.identifiers is not None:
             draft["identifiers"] = [identifier.as_json() for identifier in self.identifiers]
+        draft["_type"] = "PARTY_IDENTIFIED"
         return draft
     
     def as_xml(self, root_tag=None):
@@ -217,8 +217,9 @@ class PartyRelated(PartyIdentified):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Common/PARTY_RELATED.json
         draft = super().as_json()
-        draft["_type"] = "PARTY_RELATED"
+        draft.pop("_type", None) # from the parent class, re-added last below
         draft["relationship"] = self.relationship.as_json()
+        draft["_type"] = "PARTY_RELATED"
         return draft
     
     def as_xml(self, root_tag=None):
@@ -296,7 +297,6 @@ class Participation(AnyClass):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Common/PARTICIPATION.json
         draft = {
-            "_type": "PARTICIPATION",
             "function": self.function.as_json(),
             "performer": self.performer.as_json()
         }
@@ -304,6 +304,7 @@ class Participation(AnyClass):
             draft["mode"] = self.mode.as_json()
         if self.time is not None:
             draft["time"] = self.time.as_json()
+        draft["_type"] = "PARTICIPATION"
         return draft
     
 class AuditDetails(AnyClass, IXMLSupport):
@@ -368,7 +369,6 @@ class AuditDetails(AnyClass, IXMLSupport):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Common/AUDIT_DETAILS.json
         draft = {
-            "_type": "AUDIT_DETAILS",
             "system_id": self.system_id,
             "time_committed": self.time_committed.as_json(),
             "change_type": self.change_type.as_json(),
@@ -376,6 +376,7 @@ class AuditDetails(AnyClass, IXMLSupport):
         }
         if self.description is not None:
             draft["description"] = self.description.as_json()
+        draft["_type"] = "AUDIT_DETAILS"
         return draft
     
     def as_xml(self, root_tag = None):
@@ -459,7 +460,7 @@ class Attestation(AuditDetails):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Common/ATTESTATION.json
         draft = super().as_json()
-        draft["_type"] = "ATTESTATION"
+        draft.pop("_type", None) # from the parent class, re-added last below
         draft["reason"] = self.reason.as_json()
         draft["is_pending"] = self.is_pending
         if self.attested_view is not None:
@@ -468,6 +469,7 @@ class Attestation(AuditDetails):
             draft["proof"] = self.proof
         if self.items is not None:
             draft["items"] = self.items
+        draft["_type"] = "ATTESTATION"
         return draft
 
 
@@ -495,9 +497,9 @@ class RevisionHistoryItem(AnyClass, IXMLSupport):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Common/REVISION_HISTORY_ITEM.json
         return {
-            "_type": "REVISION_HISTORY_ITEM",
             "version_id": self.version_id.as_json(),
-            "audits": [audit_detail.as_json() for audit_detail in self.audits]
+            "audits": [audit_detail.as_json() for audit_detail in self.audits],
+            "_type": "REVISION_HISTORY_ITEM"
         }
     
     def as_xml(self, root_tag = None):
@@ -546,8 +548,8 @@ class RevisionHistory(AnyClass, IXMLSupport):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/RM/Release-1.1.0/Common/REVISION_HISTORY.json
         return {
-            "_type": "REVISION_HISTORY",
-            "items": [item.as_json() for item in self.items]
+            "items": [item.as_json() for item in self.items],
+            "_type": "REVISION_HISTORY"
         }
     
     def as_xml(self, root_tag = None):

@@ -1447,6 +1447,7 @@ class CArchetypeRoot(CComplexObject):
         if self.term_definitions is not None:
             draft["term_definitions"] = [td.as_json() for td in self.term_definitions]
 
+        draft.pop("_type", None) # from the parent class, re-added last below
         draft["_type"] = "C_ARCHETYPE_ROOT"
         return draft
         
@@ -2425,6 +2426,7 @@ class CCodeReference(CCodePhrase):
     def as_json(self):
         draft = super().as_json()
         draft["reference_set_uri"] = self.reference_set_uri
+        draft.pop("_type", None) # from the parent class, re-added last below
         draft["_type"] = "C_CODE_REFERENCE"
         return draft
 

@@ -606,8 +606,7 @@ class AQLResultSetMetadata(AnyClass):
 
     def as_json(self):
         draft = {
-            "_schema_version": "1.1.0",
-            "_type": "RESULT_SET",
+            "_schema_version": "1.1.0"
         }
         if self.created is not None:
             draft["_created"] = self.created.value
@@ -619,6 +618,7 @@ class AQLResultSetMetadata(AnyClass):
             draft["_executed_aql"] = self.executed_aql
         if self.other_metadata is not None:
             draft["_pyehr_other_metadata"] = self.other_metadata
+        draft["_type"] = "RESULT_SET"
         return draft
 
     def is_equal(self, other):

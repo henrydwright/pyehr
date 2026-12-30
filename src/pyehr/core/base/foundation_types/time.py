@@ -519,8 +519,8 @@ class ISODate(ISOType):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Foundation_types/Date.json
         return {
-            "_type": "DATE",
-            "value": self.as_string()
+            "value": self.as_string(),
+            "_type": "DATE"
         }
 
 class ISOTime(ISOType):
@@ -673,8 +673,8 @@ class ISOTime(ISOType):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Foundation_types/Time.json
         return {
-            "_type": "TIME",
-            "value": self.as_string()
+            "value": self.as_string(),
+            "_type": "TIME"
         }
 
 class ISODateTime(ISOType):
@@ -888,8 +888,8 @@ class ISODateTime(ISOType):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Foundation_types/Date_time.json
         return {
-            "_type": "DATE_TIME",
-            "value": self.as_string()
+            "value": self.as_string(),
+            "_type": "DATE_TIME"
         }
 
 
@@ -1106,8 +1106,8 @@ class ISODuration(ISOType):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Foundation_types/Duration.json
         return {
-            "_type": "DURATION",
-            "value": self.as_string()
+            "value": self.as_string(),
+            "_type": "DURATION"
         }
 
 class ISOTimeZone(ISOType):

@@ -74,8 +74,8 @@ class ISOOID(UID):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Base_types/ISO_OID.json
         return {
-            "_type": "ISO_OID",
-            "value": self.value
+            "value": self.value,
+            "_type": "ISO_OID"
         }
 
 class UUID(UID):
@@ -93,8 +93,8 @@ class UUID(UID):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Base_types/UUID.json
         return {
-            "_type": "UUID",
-            "value": self.value
+            "value": self.value,
+            "_type": "UUID"
         }
     
 class InternetID(UID):
@@ -109,8 +109,8 @@ class InternetID(UID):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Base_types/INTERNET_ID.json
         return {
-            "_type": "INTERNET_ID",
-            "value": self.value
+            "value": self.value,
+            "_type": "INTERNET_ID"
         }
 
 class ObjectID(AnyClass, IXMLSupport):
@@ -223,8 +223,8 @@ class HierObjectID(UIDBasedID):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Base_types/HIER_OBJECT_ID.json
         return {
-            "_type": "HIER_OBJECT_ID",
-            "value": self.value
+            "value": self.value,
+            "_type": "HIER_OBJECT_ID"
         }
     
     def from_xml(root: ElementTree.Element, **kwargs):
@@ -277,8 +277,8 @@ class VersionTreeID(AnyClass):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Base_types/VERSION_TREE_ID.json
         return {
-            "_type": "VERSION_TREE_ID",
-            "value": self.value
+            "value": self.value,
+            "_type": "VERSION_TREE_ID"
         }
     
     def trunk_version(self) -> str:
@@ -342,8 +342,8 @@ class ObjectVersionID(UIDBasedID):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Base_types/OBJECT_VERSION_ID.json
         return {
-            "_type": "OBJECT_VERSION_ID",
-            "value": self.value
+            "value": self.value,
+            "_type": "OBJECT_VERSION_ID"
         }
     
     def from_xml(root: ElementTree.Element, **kwargs):
@@ -420,8 +420,8 @@ class ArchetypeID(ObjectID):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Base_types/ARCHETYPE_ID.json
         return {
-            "_type": "ARCHETYPE_ID",
-            "value": self.value
+            "value": self.value,
+            "_type": "ARCHETYPE_ID"
         }
     
     def from_xml(root: ElementTree.Element, **kwargs):
@@ -437,8 +437,8 @@ class TemplateID(ObjectID, IXMLSupport):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Base_types/TEMPLATE_ID.json
         return {
-            "_type": "TEMPLATE_ID",
-            "value": self.value
+            "value": self.value,
+            "_type": "TEMPLATE_ID"
         }
     
     def from_xml(root: ElementTree.Element, **kwargs) -> 'TemplateID':
@@ -487,8 +487,8 @@ class TerminologyID(ObjectID, IXMLSupport):
     def as_json(self) -> dict:
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Base_types/TERMINOLOGY_ID.json
         return {
-            "_type": "TERMINOLOGY_ID",
-            "value": self.value
+            "value": self.value,
+            "_type": "TERMINOLOGY_ID"
         }
     
     def from_xml(root: ElementTree.Element, **kwargs) -> 'TerminologyID':
@@ -526,9 +526,9 @@ class GenericID(ObjectID):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Base_types/GENERIC_ID.json
         return {
-            "_type": "GENERIC_ID",
             "value": self.value,
-            "scheme": self.scheme
+            "scheme": self.scheme,
+            "_type": "GENERIC_ID"
         }
     
     def as_xml(self, root_tag=None):
@@ -607,10 +607,10 @@ class ObjectRef(AnyClass):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Base_types/OBJECT_REF.json
         return {
-            "_type": "OBJECT_REF",
             "id": self._id.as_json(),
             "namespace": self.namespace,
-            "type": self.ref_type
+            "type": self.ref_type,
+            "_type": "OBJECT_REF"
         }
 
 class PartyRef(ObjectRef, IXMLSupport):
@@ -628,6 +628,7 @@ class PartyRef(ObjectRef, IXMLSupport):
 
     def as_json(self):
         oref_json = super().as_json()
+        oref_json.pop("_type", None) # from the parent class, re-added last below
         oref_json["_type"] = "PARTY_REF"
         return oref_json
     
@@ -691,5 +692,6 @@ class LocatableRef(ObjectRef):
         draft = super().as_json()
         if self._path is not None:
             draft["path"] = self._path
+        draft.pop("_type", None) # from the parent class, re-added last below
         draft["_type"] = "LOCATABLE_REF"
         return draft

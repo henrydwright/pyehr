@@ -26,9 +26,9 @@ class TerminologyTerm(AnyClass):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Foundation_types/Terminology_term.json
         return {
-            "_type": "TERMINOLOGY_TERM",
             "text": self.text,
-            "concept": self.concept.as_json()
+            "concept": self.concept.as_json(),
+            "_type": "TERMINOLOGY_TERM"
         }
 
 class TerminologyCode(AnyClass):
@@ -74,7 +74,6 @@ class TerminologyCode(AnyClass):
     def as_json(self):
         # https://specifications.openehr.org/releases/ITS-JSON/development/components/BASE/Release-1.1.0/Foundation_types/Terminology_code.json
         draft = {
-            "_type": "TERMINOLOGY_CODE",
             "terminology_id": self.terminology_id,
             "code_string": self.code_string
         }
@@ -82,7 +81,8 @@ class TerminologyCode(AnyClass):
             draft["terminology_version"] = self.terminology_version
         if self.uri is not None:
             draft["uri"] = {
-                "_type": "URI",
-                "value": self.uri
+                "value": self.uri,
+                "_type": "URI"
             }
+        draft["_type"] = "TERMINOLOGY_CODE"
         return draft
