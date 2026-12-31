@@ -10,38 +10,49 @@ from pyehr.core.rm.data_types.text import DVCodedText, DVText, CodePhrase
 from pyehr.core.rm.support.terminology import OpenEHRTerminologyGroupIdentifiers
 from pyehr.core.base.foundation_types.structure import is_equal_value
 
-OPENEHR_TID = TerminologyID(OpenEHRTerminologyGroupIdentifiers.TERMINOLOGY_ID_OPENEHR)
+@pytest.fixture(scope="module")
+def OPENEHR_TID():
+    return TerminologyID(OpenEHRTerminologyGroupIdentifiers.TERMINOLOGY_ID_OPENEHR)
 
-ts_ok = PyehrGlobalTerminologyService.get_global_terminology_service()
-ts_empty = PythonTerminologyService([], [])
+@pytest.fixture(scope="module")
+def ts_ok():
+    return PyehrGlobalTerminologyService.get_global_terminology_service()
 
-ov = OriginalVersion[DVText](
-    contribution=ObjectRef("net.example.ehr", "CONTRIBUTION", HierObjectID("1826ea47-e98b-4779-b201-80db3af5de92")),
-    commit_audit=AuditDetails(
-        system_id="net.example.ehr",
-        time_committed=DVDateTime("2025-09-22T15:41:00Z"),
-        change_type=DVCodedText("creation", CodePhrase(OPENEHR_TID, "249")),
-        committer=PartyIdentified(name="Mr A Example"),
-        terminology_service=ts_ok),
-    uid=ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1"),
-    lifecycle_state=DVCodedText("complete", CodePhrase(OPENEHR_TID, "532")),
-    terminology_service=ts_ok,
-    data=DVText("Hello, world! This is some example text")
-)
+@pytest.fixture(scope="module")
+def ts_empty():
+    return PythonTerminologyService([], [])
 
-iv = ImportedVersion[DVText](
-    contribution=ObjectRef("org.example.ehr.prod", "CONTRIBUTION", HierObjectID("7ad8dcdc-62f1-41f6-b7bd-c1171f50aba5")),
-    commit_audit=AuditDetails(
-        system_id="net.example.ehr",
-        time_committed=DVDateTime("2025-11-09T11:58:02Z"),
-        change_type=DVCodedText("format conversion", CodePhrase(OPENEHR_TID, "817")),
-        committer=PartyIdentified(name="Anytown NHS Trust ehrBridge"),
-        terminology_service=ts_ok
-    ),
-    item=ov
-)
+@pytest.fixture(scope="module")
+def ov(OPENEHR_TID, ts_ok):
+    return OriginalVersion[DVText](
+        contribution=ObjectRef("net.example.ehr", "CONTRIBUTION", HierObjectID("1826ea47-e98b-4779-b201-80db3af5de92")),
+        commit_audit=AuditDetails(
+            system_id="net.example.ehr",
+            time_committed=DVDateTime("2025-09-22T15:41:00Z"),
+            change_type=DVCodedText("creation", CodePhrase(OPENEHR_TID, "249")),
+            committer=PartyIdentified(name="Mr A Example"),
+            terminology_service=ts_ok),
+        uid=ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1"),
+        lifecycle_state=DVCodedText("complete", CodePhrase(OPENEHR_TID, "532")),
+        terminology_service=ts_ok,
+        data=DVText("Hello, world! This is some example text")
+    )
 
-def test_original_version_lifecycle_state_valid():
+@pytest.fixture(scope="module")
+def iv(OPENEHR_TID, ts_ok, ov):
+    return ImportedVersion[DVText](
+        contribution=ObjectRef("org.example.ehr.prod", "CONTRIBUTION", HierObjectID("7ad8dcdc-62f1-41f6-b7bd-c1171f50aba5")),
+        commit_audit=AuditDetails(
+            system_id="net.example.ehr",
+            time_committed=DVDateTime("2025-11-09T11:58:02Z"),
+            change_type=DVCodedText("format conversion", CodePhrase(OPENEHR_TID, "817")),
+            committer=PartyIdentified(name="Anytown NHS Trust ehrBridge"),
+            terminology_service=ts_ok
+        ),
+        item=ov
+    )
+
+def test_original_version_lifecycle_state_valid(OPENEHR_TID, ts_ok, ts_empty):
     # OK (code provided and coded correctly)
     ov = OriginalVersion[DVText](
         contribution=ObjectRef("net.example.ehr", "CONTRIBUTION", "1826ea47-e98b-4779-b201-80db3af5de92"),
@@ -87,7 +98,7 @@ def test_original_version_lifecycle_state_valid():
             data=DVText("Hello, world! This is some example text")
         )
 
-def test_original_version_uid_derived_methods():
+def test_original_version_uid_derived_methods(ov):
     assert ov.uid().value == "154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1"
     assert ov.is_branch() == False
     assert ov.owner_id().value == "154b1047-23aa-4d4d-8713-df848fd4d60a"
@@ -95,7 +106,7 @@ def test_original_version_uid_derived_methods():
     assert ov.uid().version_tree_id().trunk_version() == "1"
     assert ov.preceding_version_uid() is None
 
-def test_original_version_attestations_valid():
+def test_original_version_attestations_valid(OPENEHR_TID, ts_ok):
     # OK (attestations list)
     OriginalVersion[DVText](
         contribution=ObjectRef("net.example.ehr", "CONTRIBUTION", "1826ea47-e98b-4779-b201-80db3af5de92"),
@@ -137,7 +148,7 @@ def test_original_version_attestations_valid():
             attestations=[]
         )
 
-def test_original_version_is_merged_validity():
+def test_original_version_is_merged_validity(OPENEHR_TID, ts_ok, ov):
     assert ov.is_merged() == False
     ov2 = OriginalVersion[DVText](
         contribution=ObjectRef("net.example.ehr", "CONTRIBUTION", "1826ea47-e98b-4779-b201-80db3af5de92"),
@@ -157,7 +168,7 @@ def test_original_version_is_merged_validity():
     )
     assert ov2.is_merged() == True
 
-def test_original_version_other_input_version_uids_valid():
+def test_original_version_other_input_version_uids_valid(OPENEHR_TID, ts_ok):
     # OK (other_version_uid list filled)
     ov2 = OriginalVersion[DVText](
         contribution=ObjectRef("net.example.ehr", "CONTRIBUTION", "1826ea47-e98b-4779-b201-80db3af5de92"),
@@ -192,11 +203,11 @@ def test_original_version_other_input_version_uids_valid():
             other_input_version_uids=[]
         )
 
-def test_original_version_inherited_version_methods_correct():
+def test_original_version_inherited_version_methods_correct(OPENEHR_TID, ov):
     assert ov.data().is_equal(DVText("Hello, world! This is some example text"))
     assert ov.lifecycle_state().is_equal(DVCodedText("complete", CodePhrase(OPENEHR_TID, "532")))
 
-def test_imported_version_inherited_version_methods_correct():
+def test_imported_version_inherited_version_methods_correct(OPENEHR_TID, iv):
     # these all just take the values from the encapsulated item member
     assert iv.uid().is_equal(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1"))
     assert iv.preceding_version_uid() is None
@@ -212,7 +223,7 @@ def _generate_versioned_object_empty():
         time_created=DVDateTime("2025-09-20T17:00:00Z")
     )
 
-def _generate_versioned_object_one_version():
+def _generate_versioned_object_one_version(OPENEHR_TID, ts_ok):
     vo = _generate_versioned_object_empty()
     vo.commit_original_version(
         a_contribution=ObjectRef("net.example.ehr", "CONTRIBUTION", HierObjectID("1826ea47-e98b-4779-b201-80db3af5de92")),
@@ -230,8 +241,8 @@ def _generate_versioned_object_one_version():
     )
     return vo
 
-def _generate_versioned_object_two_versions():
-    vo = _generate_versioned_object_one_version()
+def _generate_versioned_object_two_versions(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_one_version(OPENEHR_TID, ts_ok)
     vo.commit_original_version(
         a_contribution=ObjectRef("net.example.ehr", "CONTRIBUTION", HierObjectID("baf97527-5c6f-422c-9c4f-48c37a3d8e0a")),
         a_new_version_uid=ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::2"),
@@ -260,8 +271,8 @@ def _generate_versioned_object_two_versions():
     )
     return vo
 
-def _generate_versioned_object_three_versions():
-    vo = _generate_versioned_object_two_versions()
+def _generate_versioned_object_three_versions(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_two_versions(OPENEHR_TID, ts_ok)
     ov = OriginalVersion(
         contribution=ObjectRef("org.example.ehr2", "CONTRIBUTION", HierObjectID("d2fabe65-73fc-4e7a-aa46-13a50f48885c")),
         commit_audit=AuditDetails(
@@ -288,38 +299,38 @@ def _generate_versioned_object_three_versions():
     )
     return vo
 
-def test_versioned_object_version_count():
+def test_versioned_object_version_count(OPENEHR_TID, ts_ok):
     vo1 = _generate_versioned_object_empty()
     assert vo1.version_count() == 0
-    vo2 = _generate_versioned_object_two_versions()
+    vo2 = _generate_versioned_object_two_versions(OPENEHR_TID, ts_ok)
     assert vo2.version_count() == 2
 
-def test_versioned_object_all_version_ids():
-    vo = _generate_versioned_object_two_versions()
+def test_versioned_object_all_version_ids(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_two_versions(OPENEHR_TID, ts_ok)
     test_id_list = [ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1"), ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::2")]
     assert is_equal_value(vo.all_version_ids(), test_id_list)
 
-def test_versioned_object_all_versions():
-    vo = _generate_versioned_object_two_versions()
+def test_versioned_object_all_versions(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_two_versions(OPENEHR_TID, ts_ok)
     versions = vo.all_versions()
     assert versions[0].uid().is_equal(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1"))
     assert versions[1].uid().is_equal(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::2"))
 
-def test_versioned_object_has_version_at_time():
-    vo = _generate_versioned_object_two_versions()
+def test_versioned_object_has_version_at_time(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_two_versions(OPENEHR_TID, ts_ok)
     assert vo.has_version_at_time(DVDateTime("2025-09-21T15:41:00Z")) == True
     assert vo.has_version_at_time(DVDateTime("20250921T154100Z")) == True
     assert vo.has_version_at_time(DVDateTime("2025-09-20T17:00:00Z")) == False
     assert vo.has_version_at_time(DVDateTime("2025-11-09T22:30:00Z")) == False
 
-def test_versioned_object_has_version_id():
-    vo = _generate_versioned_object_two_versions()
+def test_versioned_object_has_version_id(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_two_versions(OPENEHR_TID, ts_ok)
     assert vo.has_version_id(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1")) == True
     assert vo.has_version_id(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1.1.1")) == False
     assert vo.has_version_id(ObjectVersionID("7117d71d-130e-444b-ba7e-fb6e0b59ce8f::org.example.ehr2::1")) == False
 
-def test_versioned_object_version_with_id():
-    vo = _generate_versioned_object_one_version()
+def test_versioned_object_version_with_id(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_one_version(OPENEHR_TID, ts_ok)
     # works if version exists
     ov = vo.version_with_id(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1"))
     assert ov.preceding_version_uid() is None
@@ -328,8 +339,8 @@ def test_versioned_object_version_with_id():
     with pytest.raises(KeyError):
         vo.version_with_id(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1.1.1"))
 
-def test_versioned_object_is_original_version():
-    vo = _generate_versioned_object_three_versions()
+def test_versioned_object_is_original_version(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_three_versions(OPENEHR_TID, ts_ok)
     # works if versions exist
     assert vo.is_original_version(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1")) == True
     assert vo.is_original_version(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::org.example.ehr2::3")) == False
@@ -337,8 +348,8 @@ def test_versioned_object_is_original_version():
     with pytest.raises(ValueError):
         vo.is_original_version(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1.1.1"))
 
-def test_versioned_object_version_at_time():
-    vo = _generate_versioned_object_two_versions()
+def test_versioned_object_version_at_time(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_two_versions(OPENEHR_TID, ts_ok)
     # works if version exists
     ov = vo.version_at_time(DVDateTime("20250921T154100Z"))
     assert ov.preceding_version_uid().is_equal(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::1"))
@@ -347,8 +358,8 @@ def test_versioned_object_version_at_time():
     with pytest.raises(KeyError):
         vo.version_at_time(DVDateTime("20171111T084700"))
 
-def test_versioned_object_revision_history():
-    vo = _generate_versioned_object_three_versions()
+def test_versioned_object_revision_history(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_three_versions(OPENEHR_TID, ts_ok)
     rh = RevisionHistory([
         # v1
         RevisionHistoryItem(
@@ -400,29 +411,29 @@ def test_versioned_object_revision_history():
     print(vo_rh.as_json())
     assert vo_rh.is_equal(rh) == True
 
-def test_versioned_object_latest_version():
-    vo = _generate_versioned_object_two_versions()
+def test_versioned_object_latest_version(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_two_versions(OPENEHR_TID, ts_ok)
     v = vo.latest_version()
     assert v.uid().is_equal(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::net.example.ehr::2"))
     vo2 = _generate_versioned_object_empty()
     assert vo2.latest_version() is None
 
-def test_versioned_object_latest_trunk_version():
-    vo = _generate_versioned_object_three_versions()
+def test_versioned_object_latest_trunk_version(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_three_versions(OPENEHR_TID, ts_ok)
     v = vo.latest_trunk_version()
     assert v.uid().is_equal(ObjectVersionID("154b1047-23aa-4d4d-8713-df848fd4d60a::org.example.ehr2::3"))
     vo2 = _generate_versioned_object_empty()
     assert vo2.latest_trunk_version() is None
 
-def test_versioned_object_trunk_lifecycle_state():
-    vo = _generate_versioned_object_two_versions()
+def test_versioned_object_trunk_lifecycle_state(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_two_versions(OPENEHR_TID, ts_ok)
     assert vo.trunk_lifecycle_state().is_equal(DVCodedText("complete", CodePhrase(OPENEHR_TID, "532")))
     vo2 = _generate_versioned_object_empty()
     assert vo2.trunk_lifecycle_state() is None
 
-def test_versioned_object_commit_original_version():
+def test_versioned_object_commit_original_version(OPENEHR_TID, ts_ok):
     # works for OK original version
-    vo = _generate_versioned_object_one_version()
+    vo = _generate_versioned_object_one_version(OPENEHR_TID, ts_ok)
     # invariants met
     assert vo.version_count() == 1
     assert len(vo.all_version_ids()) == vo.version_count()
@@ -463,9 +474,9 @@ def test_versioned_object_commit_original_version():
                 terminology_service=ts_ok
             )
 
-def test_versioned_object_commit_imported_version():
+def test_versioned_object_commit_imported_version(OPENEHR_TID, ts_ok):
     # works OK for imported version
-    vo = _generate_versioned_object_three_versions()
+    vo = _generate_versioned_object_three_versions(OPENEHR_TID, ts_ok)
     # invariants met
     assert vo.version_count() == 3
     assert len(vo.all_version_ids()) == vo.version_count()
@@ -526,9 +537,9 @@ def test_versioned_object_commit_imported_version():
             a_version=ov
         )
 
-def test_versioned_object_commit_attestation():
+def test_versioned_object_commit_attestation(OPENEHR_TID, ts_ok):
     # works OK for committing attestation
-    vo = _generate_versioned_object_two_versions()
+    vo = _generate_versioned_object_two_versions(OPENEHR_TID, ts_ok)
     
     # doesn't work if version doesn't exist
     with pytest.raises(ValueError):
@@ -557,15 +568,15 @@ def test_versioned_object_uid_validity():
             time_created=DVDateTime("2025-09-20T17:00:00Z")
             )
 
-def test_versioned_object_as_json_include_extras():
-    vo = _generate_versioned_object_three_versions()
+def test_versioned_object_as_json_include_extras(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_three_versions(OPENEHR_TID, ts_ok)
     history_inc = vo.as_json(include_revision_history=True)
     assert "revision_history" in history_inc
     versions_inc = vo.as_json(include_versions=True)
     assert "versions" in versions_inc
 
-def test_versioned_object_create_with_revision_history_and_versions():
-    vo = _generate_versioned_object_three_versions()
+def test_versioned_object_create_with_revision_history_and_versions(OPENEHR_TID, ts_ok):
+    vo = _generate_versioned_object_three_versions(OPENEHR_TID, ts_ok)
     vo_new = VersionedObject(
         vo.uid,
         vo.owner_id,

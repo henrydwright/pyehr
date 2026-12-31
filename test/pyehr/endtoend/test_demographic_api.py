@@ -27,10 +27,15 @@ from flask.testing import FlaskClient
 
 from pyehr.server.apps.rest import create_app
 
-DEFINED_PERSON_UID = HierObjectID("d8c0810c-1071-4fd8-b588-36405d09b209")
+@pytest.fixture(scope="module")
+def DEFINED_PERSON_UID():
+    return HierObjectID("d8c0810c-1071-4fd8-b588-36405d09b209")
+
 SYSTEM_ID = "test.system"
 
-DEFINED_CONTRIBUTION_ID = HierObjectID("9866c697-6c41-49d1-86e8-5ba0b791f948")
+@pytest.fixture(scope="module")
+def DEFINED_CONTRIBUTION_ID():
+    return HierObjectID("9866c697-6c41-49d1-86e8-5ba0b791f948")
 
 @pytest.fixture(scope="module")
 def app():
@@ -58,7 +63,7 @@ def client(app):
 def cdem(app):
     return OpenEHRDemographicRestClient("http://127.0.0.1:8082", False, False)
 
-def test_000_create_person(cdem):
+def test_000_create_person(cdem, DEFINED_PERSON_UID):
     p1_result = cdem.party.create_party(
         OpenEHRPartyType.PERSON,
         Person(
@@ -88,12 +93,12 @@ def test_000_create_person(cdem):
 
     assert p1_result.inner_response.status_code == 201
 
-def test_005_get_person(cdem):
+def test_005_get_person(cdem, DEFINED_PERSON_UID):
     result = cdem.party.get_party(OpenEHRPartyType.PERSON, DEFINED_PERSON_UID)
 
     assert result.inner_response.status_code == 200
 
-def test_010_update_person(cdem):
+def test_010_update_person(cdem, DEFINED_PERSON_UID):
     preciding_vid = ObjectVersionID(f"{DEFINED_PERSON_UID.value}::{SYSTEM_ID}::1")
     p2_result = cdem.party.update_party(
         OpenEHRPartyType.PERSON,
@@ -127,17 +132,17 @@ def test_010_update_person(cdem):
 
     assert p2_result.inner_response.status_code == 200
 
-def test_015_get_versioned_party_version_at_time(cdem):
+def test_015_get_versioned_party_version_at_time(cdem, DEFINED_PERSON_UID):
     resp = cdem.versioned_party.get_versioned_party_version_at_time(DEFINED_PERSON_UID)
 
     assert resp.inner_response.status_code == 200
 
-def test_020_get_versioned_party_version_by_id(cdem):
+def test_020_get_versioned_party_version_by_id(cdem, DEFINED_PERSON_UID):
     resp = cdem.versioned_party.get_versioned_party_version_by_id(DEFINED_PERSON_UID, ObjectVersionID(f"{DEFINED_PERSON_UID.value}::{SYSTEM_ID}::1"))
 
     assert resp.inner_response.status_code == 200
 
-def test_025_delete_party(cdem):
+def test_025_delete_party(cdem, DEFINED_PERSON_UID):
     resp = cdem.party.delete_party(OpenEHRPartyType.PERSON, ObjectVersionID(f"{DEFINED_PERSON_UID.value}::{SYSTEM_ID}::2"), version_audit_description="Deleted after test script completed")
 
     assert resp.inner_response.status_code == 204
@@ -150,7 +155,7 @@ def test_025_delete_party(cdem):
 
     assert resp.inner_response.status_code == 204
 
-def test_030_commit_contribution_set(cdem):
+def test_030_commit_contribution_set(cdem, DEFINED_CONTRIBUTION_ID):
     org1 = Organisation(
         actor_type=DVText("PRESCRIBING COST CENTRE"),
         archetype_node_id="openEHR-demographic-ORGANISATION.nhs_organisation.v0",
@@ -322,7 +327,7 @@ def test_030_commit_contribution_set(cdem):
 
     assert result_c.inner_response.status_code == 201
 
-def test_035_get_contribution_by_id(cdem):
+def test_035_get_contribution_by_id(cdem, DEFINED_CONTRIBUTION_ID):
     resp = cdem.contribution.get_contribution_by_id(DEFINED_CONTRIBUTION_ID)
 
     assert resp.inner_response.status_code == 200

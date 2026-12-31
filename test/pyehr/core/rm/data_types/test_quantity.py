@@ -6,8 +6,13 @@ from pyehr.core.rm.data_types.quantity import DVOrdered, DVInterval, ReferenceRa
 from pyehr.core.base.base_types.identification import TerminologyID
 from pyehr.term import PythonTerminologyService, PyehrGlobalTerminologyService
 
-test_ts = PyehrGlobalTerminologyService.get_global_terminology_service()
-test_ts_empty = PythonTerminologyService([], [])
+@pytest.fixture(scope="module")
+def test_ts():
+    return PyehrGlobalTerminologyService.get_global_terminology_service()
+
+@pytest.fixture(scope="module")
+def test_ts_empty():
+    return PythonTerminologyService([], [])
 
 class _TstDVOrderedImpl(DVOrdered):
     def __init__(self, value, normal_status = None, normal_range = None, other_reference_ranges = None, terminology_service = None):
@@ -74,7 +79,7 @@ def test_is_simple_validity():
     dvo = _TstDVOrderedImpl(4)
     assert dvo.is_simple() == True
 
-def test_normal_status_validity():
+def test_normal_status_validity(test_ts, test_ts_empty):
     # should be OK
     dvo = _TstDVOrderedImpl(4)
     dvo = _TstDVOrderedImpl(4, normal_status=CodePhrase(TerminologyID("openehr_normal_statuses"), "N"), terminology_service=test_ts)
@@ -87,7 +92,7 @@ def test_normal_status_validity():
     with pytest.raises(ValueError):
         dvo = _TstDVOrderedImpl(4, normal_status=CodePhrase(TerminologyID("openehr_normal_statuses"), "NORMAL"), terminology_service=test_ts)
 
-def test_normal_range_and_status_consistency():
+def test_normal_range_and_status_consistency(test_ts):
     # should be OK
     dvo = _TstDVOrderedImpl(4)
     dvo = _TstDVOrderedImpl(4, normal_status=CodePhrase(TerminologyID("openehr_normal_statuses"), "N"), terminology_service=test_ts)
@@ -111,7 +116,7 @@ def test_normal_range_and_status_consistency():
     with pytest.raises(ValueError):
         dvo = _TstDVOrderedImpl(4, normal_status=CodePhrase(TerminologyID("openehr_normal_statuses"), "LLL"), normal_range=DVInterval(lower=_TstDVOrderedImpl(2), upper=_TstDVOrderedImpl(5)), terminology_service=test_ts)
 
-def test_is_normal():
+def test_is_normal(test_ts):
     assert _TstDVOrderedImpl(4).is_normal() is None
     assert _TstDVOrderedImpl(4, normal_status=CodePhrase(TerminologyID("openehr_normal_statuses"), "N"), terminology_service=test_ts).is_normal() == True
     assert _TstDVOrderedImpl(4, normal_range=DVInterval(lower=_TstDVOrderedImpl(2), upper=_TstDVOrderedImpl(5))).is_normal() == True

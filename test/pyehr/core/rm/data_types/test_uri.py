@@ -18,22 +18,27 @@ def test_dv_uri_accepts_only_valid_uris():
         u = DVUri("")
 
 # two test URIs taken directly from RFC 3986
-t1 = DVUri("foo://example.com:8042/over/there?name=ferret#nose")
-t2 = DVUri("urn:example:animal:ferret:nose")
+@pytest.fixture(scope="module")
+def t1():
+    return DVUri("foo://example.com:8042/over/there?name=ferret#nose")
 
-def test_dv_uri_scheme():
+@pytest.fixture(scope="module")
+def t2():
+    return DVUri("urn:example:animal:ferret:nose")
+
+def test_dv_uri_scheme(t1, t2):
     assert t1.scheme() == "foo"
     assert t2.scheme() == "urn"
 
-def test_dv_uri_path():
+def test_dv_uri_path(t1, t2):
     assert t1.path() == "/over/there"
     assert t2.path() == "example:animal:ferret:nose"
 
-def test_dv_uri_fragment():
+def test_dv_uri_fragment(t1, t2):
     assert t1.fragment_id() == "nose"
     assert t2.fragment_id() == ""
 
-def test_dv_uri_query():
+def test_dv_uri_query(t1, t2):
     assert t1.query() == "name=ferret"
     assert t2.query() == ""
 
