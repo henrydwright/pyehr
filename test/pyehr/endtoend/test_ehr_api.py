@@ -22,11 +22,19 @@ from flask.testing import FlaskClient
 
 from pyehr.server.apps.rest import create_app
 
-DEFINED_EHR_ID = HierObjectID("a912f347-6ea1-4f1a-a39a-4d2596b8aa79")
-DEFINED_EHR_STATUS_ID = HierObjectID("75d52140-989e-4099-a48f-f74f0d698da9")
+@pytest.fixture(scope="module")
+def DEFINED_EHR_ID():
+    return HierObjectID("a912f347-6ea1-4f1a-a39a-4d2596b8aa79")
+
+@pytest.fixture(scope="module")
+def DEFINED_EHR_STATUS_ID():
+    return HierObjectID("75d52140-989e-4099-a48f-f74f0d698da9")
+
 SYSTEM_ID = "test.system"
 
-DEFINED_CONTRIBUTION_ID = HierObjectID("09cb9c21-4987-4e4f-b75a-17962512634e")
+@pytest.fixture(scope="module")
+def DEFINED_CONTRIBUTION_ID():
+    return HierObjectID("09cb9c21-4987-4e4f-b75a-17962512634e")
 
 @pytest.fixture(scope="module")
 def app():
@@ -62,7 +70,7 @@ def test_000_options(c):
     assert "/demographic" in resp.pyehr_obj["endpoints"]
     print(resp.pyehr_obj)
 
-def test_005_get_ehr_by_id_doesnt_exist(c):
+def test_005_get_ehr_by_id_doesnt_exist(c, DEFINED_EHR_ID):
     resp = c.ehr.get_ehr_by_id(DEFINED_EHR_ID)
     assert resp.inner_response.status_code == 404
     assert resp.inner_response.json()["error"] == f"404 Not Found: No EHR exists with id '{DEFINED_EHR_ID.value}'"
@@ -73,7 +81,7 @@ def test_005_get_ehr_by_id_doesnt_exist(c):
 
     c.raise_exceptions_on_failure = False
 
-def test_010_create_ehr_with_id_works_first_time_fails_on_conflict(c):
+def test_010_create_ehr_with_id_works_first_time_fails_on_conflict(c, DEFINED_EHR_ID, DEFINED_EHR_STATUS_ID):
     sub = PartySelf(PartyRef("nhs_pds", "PERSON", GenericID("9449306583", "nhs_number")))
     resp1 = c.ehr.create_ehr_with_id(ehr_id=DEFINED_EHR_ID, 
                                   ehr_status=EHRStatus(
@@ -123,26 +131,26 @@ def test_010_create_ehr_with_id_works_first_time_fails_on_conflict(c):
                                 ))
     c.raise_exceptions_on_failure = False
 
-def test_015_get_ehr_by_id_does_exist(c):
+def test_015_get_ehr_by_id_does_exist(c, DEFINED_EHR_ID):
     resp = c.ehr.get_ehr_by_id(DEFINED_EHR_ID)
     assert resp.inner_response.status_code == 200
     assert resp.pyehr_obj.ehr_id.is_equal(DEFINED_EHR_ID)
 
-def test_020_get_ehr_status_by_version_id_version_exists(c):
+def test_020_get_ehr_status_by_version_id_version_exists(c, DEFINED_EHR_ID, DEFINED_EHR_STATUS_ID):
     resp = c.ehr_status.get_ehr_status_by_version_id(DEFINED_EHR_ID, ObjectVersionID(f"{DEFINED_EHR_STATUS_ID.value}::{SYSTEM_ID}::1"))
     assert resp.inner_response.status_code == 200
     assert resp.pyehr_obj.subject.external_ref.id.value == "9449306583"
 
-def test_025_get_ehr_status_at_time_no_time_provided(c):
+def test_025_get_ehr_status_at_time_no_time_provided(c, DEFINED_EHR_ID):
     resp = c.ehr_status.get_ehr_status_at_time(DEFINED_EHR_ID)
     assert resp.inner_response.status_code == 200
     assert resp.pyehr_obj.subject.external_ref.id.value == "9449306583"
 
-def test_030_get_ehr_status_at_time_in_future(c):
+def test_030_get_ehr_status_at_time_in_future(c, DEFINED_EHR_ID):
     resp = c.ehr_status.get_ehr_status_at_time(DEFINED_EHR_ID, ISODateTime("21001201T200000Z"))
     assert resp.inner_response.status_code == 200
 
-def test_035_update_ehr_status(c):
+def test_035_update_ehr_status(c, DEFINED_EHR_ID):
     latest_ehr_status = c.ehr_status.get_ehr_status_at_time(DEFINED_EHR_ID)
     new_ehr_status : EHRStatus = latest_ehr_status.pyehr_obj
     new_ehr_status.is_queryable = not new_ehr_status.is_queryable
@@ -153,7 +161,7 @@ def test_035_update_ehr_status(c):
     assert resp.inner_response.status_code == 200
     assert resp.pyehr_obj.is_queryable == False
 
-def test_040_update_ehr_status_fails_when_preciding_version_invalid(c):
+def test_040_update_ehr_status_fails_when_preciding_version_invalid(c, DEFINED_EHR_ID):
     latest_ehr_status = c.ehr_status.get_ehr_status_at_time(DEFINED_EHR_ID)
     new_ehr_status : EHRStatus = latest_ehr_status.pyehr_obj
     new_ehr_status.is_queryable = not new_ehr_status.is_queryable
@@ -162,27 +170,27 @@ def test_040_update_ehr_status_fails_when_preciding_version_invalid(c):
 
     assert resp.inner_response.status_code == 412
 
-def test_045_get_versioned_ehr_status(c):
+def test_045_get_versioned_ehr_status(c, DEFINED_EHR_ID):
     resp = c.ehr_status.get_versioned_ehr_status(DEFINED_EHR_ID)
 
     assert resp.inner_response.status_code == 200
 
-def test_050_get_versioned_ehr_status_revision_history(c):
+def test_050_get_versioned_ehr_status_revision_history(c, DEFINED_EHR_ID):
     resp = c.ehr_status.get_versioned_ehr_status_revision_history(DEFINED_EHR_ID)
 
     assert resp.inner_response.status_code == 200
 
-def test_055_get_versioned_ehr_status_version_by_id(c):
+def test_055_get_versioned_ehr_status_version_by_id(c, DEFINED_EHR_ID, DEFINED_EHR_STATUS_ID):
     resp = c.ehr_status.get_versioned_ehr_status_version_by_id(DEFINED_EHR_ID, ObjectVersionID(f"{DEFINED_EHR_STATUS_ID.value}::{SYSTEM_ID}::1"))
 
     assert resp.inner_response.status_code == 200
 
-def test_060_get_versioned_ehr_status_version_at_time(c):
+def test_060_get_versioned_ehr_status_version_at_time(c, DEFINED_EHR_ID):
     resp = c.ehr_status.get_versioned_ehr_status_version_at_time(DEFINED_EHR_ID)
 
     assert resp.inner_response.status_code == 200
 
-def test_065_create_composition_and_retrieve_and_update_and_versioned_methods(c):
+def test_065_create_composition_and_retrieve_and_update_and_versioned_methods(c, DEFINED_EHR_ID):
     resp = c.composition.create_composition(
         ehr_id=DEFINED_EHR_ID,
         new_composition=Composition(
@@ -234,7 +242,7 @@ def test_065_create_composition_and_retrieve_and_update_and_versioned_methods(c)
     result = c.composition.get_versioned_composition_version_by_id(DEFINED_EHR_ID, HierObjectID(ovid.object_id().value), ovid)
     assert resp.inner_response.status_code == 200
 
-def test_070_commit_contribution_set_and_get_by_id(c):
+def test_070_commit_contribution_set_and_get_by_id(c, DEFINED_EHR_ID, DEFINED_CONTRIBUTION_ID):
     comp1 = Composition(
         name=DVText("GP appointment - 29th Dec 2025 (corrected again)"),
         archetype_node_id="openEHR-EHR-COMPOSITION.gp_appointment.v0",
@@ -293,7 +301,7 @@ def test_070_commit_contribution_set_and_get_by_id(c):
 
     assert resp.inner_response.status_code == 200
 
-def test_075_create_get_update_delete_directory(c):
+def test_075_create_get_update_delete_directory(c, DEFINED_EHR_ID, DEFINED_CONTRIBUTION_ID):
     test_folder = Folder(
                         name=DVText("A&E amends"),
                         archetype_node_id="openEHR-EHR-FOLDER.generic.v1",
@@ -335,7 +343,7 @@ def test_075_create_get_update_delete_directory(c):
 
     assert result.inner_response.status_code == 204
 
-def test_080_get_folder_in_directory_version_at_time_after_deleted(c):
+def test_080_get_folder_in_directory_version_at_time_after_deleted(c, DEFINED_EHR_ID):
     result = c.directory.get_folder_in_directory_version_at_time(DEFINED_EHR_ID, path="folders[at0001]")
 
     assert result.inner_response.status_code == 404

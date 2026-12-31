@@ -83,7 +83,9 @@ def test_state():
         "comp_id": None
     }
 
-EHR_ID = HierObjectID("ada9ec92-aca5-4076-aa5b-5eade3eaedb8")
+@pytest.fixture(scope="module")
+def EHR_ID():
+    return HierObjectID("ada9ec92-aca5-4076-aa5b-5eade3eaedb8")
 
 COMP_ID = ""
 
@@ -104,7 +106,7 @@ def test_000_check_then_upload_template(cdef):
             assert r.pyehr_obj.is_equal(opt)
             assert r.inner_response.status_code == 200
 
-def test_001_constraint_fails_with_template_id(c):
+def test_001_constraint_fails_with_template_id(c, EHR_ID):
     r = c.ehr.create_ehr_with_id(EHR_ID)
 
     assert r.pyehr_obj.ehr_id.is_equal(EHR_ID)
@@ -126,7 +128,7 @@ def test_001_constraint_fails_with_template_id(c):
     print(r.inner_response.text)
     assert r.inner_response.status_code == 422
 
-def test_002_constraint_success_with_template_id(c, test_state):
+def test_002_constraint_success_with_template_id(c, test_state, EHR_ID):
     with open("test/pyehr/core/am/aom14/archetype/constraint_model/simpleTemplateInstance.json", "r") as f:
         comp : Composition= decode_json(json.loads(f.read()))
         r = c.composition.create_composition(
@@ -140,7 +142,7 @@ def test_002_constraint_success_with_template_id(c, test_state):
         test_state["comp_id"] = r.pyehr_obj.uid
         assert comp.is_equal(r.pyehr_obj)
 
-def test_003_retrieve_and_update_composition(c, test_state):
+def test_003_retrieve_and_update_composition(c, test_state, EHR_ID):
     r = c.composition.get_composition(EHR_ID, test_state["comp_id"])
 
     assert r.inner_response.status_code == 200

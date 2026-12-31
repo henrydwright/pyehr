@@ -9,8 +9,13 @@ from pyehr.core.rm.data_types.quantity.date_time import DVDateTime
 from pyehr.core.rm.data_types.uri import DVEHRUri
 from pyehr.core.rm.support.terminology import OpenEHRTerminologyGroupIdentifiers
 
-ts_ok = PyehrGlobalTerminologyService.get_global_terminology_service()
-ts_empty = PythonTerminologyService(code_sets=[], terminologies=[])
+@pytest.fixture(scope="module")
+def ts_ok():
+    return PyehrGlobalTerminologyService.get_global_terminology_service()
+
+@pytest.fixture(scope="module")
+def ts_empty():
+    return PythonTerminologyService(code_sets=[], terminologies=[])
 
 def test_party_identified_basic_validity():
     # OK (one of three not void)
@@ -38,7 +43,7 @@ def test_party_identified_identifiers_valid():
     with pytest.raises(ValueError):
         pi = PartyIdentified(identifiers=[])
 
-def test_party_related_relationship_valid():
+def test_party_related_relationship_valid(ts_ok, ts_empty):
     PartyRelated(
         relationship=DVCodedText("mum", CodePhrase(TerminologyID(OpenEHRTerminologyGroupIdentifiers.TERMINOLOGY_ID_OPENEHR), "10", "mother")),
         terminology_service=ts_ok,
@@ -59,7 +64,7 @@ def test_party_related_relationship_valid():
             name="Ms. A Example"
             )
 
-def test_participation_function_valid():
+def test_participation_function_valid(ts_ok, ts_empty):
     # OK (text, not coded)
     Participation(DVText("observer"), PartyIdentified(name="Ms. A Student"))
     # OK (coded text, uses right coding, provides TS)
@@ -80,7 +85,7 @@ def test_participation_function_valid():
             performer=PartyIdentified(name="MRS J TEST"),
             terminology_service=ts_empty)
         
-def test_participation_mode_valid():
+def test_participation_mode_valid(ts_ok, ts_empty):
     # OK (coded text, uses right coding, provides ts)
     Participation(
         function=DVText("observer"), 
@@ -103,7 +108,7 @@ def test_participation_mode_valid():
             terminology_service=ts_empty)
 
         
-def test_audit_details_system_id_valid():
+def test_audit_details_system_id_valid(ts_ok):
     # OK
     AuditDetails(
         system_id="example_hospital_ehr",
@@ -122,7 +127,7 @@ def test_audit_details_system_id_valid():
             terminology_service=ts_ok
         )
 
-def test_audit_details_change_type_valid():
+def test_audit_details_change_type_valid(ts_ok, ts_empty):
     # OK
     AuditDetails(
         system_id="example_hospital_ehr",
@@ -150,7 +155,7 @@ def test_audit_details_change_type_valid():
             terminology_service=ts_empty
         )
 
-def test_attestation_items_valid():
+def test_attestation_items_valid(ts_ok):
     # OK (non-empty items)
     Attestation(
         system_id="example_hospital_ehr",
@@ -175,7 +180,7 @@ def test_attestation_items_valid():
             items=[]
         )
 
-def test_attestation_reason_valid():
+def test_attestation_reason_valid(ts_ok, ts_empty):
     # OK (non-coded text for reason)
     Attestation(
         system_id="example_hospital_ehr",
@@ -219,43 +224,45 @@ def test_attestation_reason_valid():
             terminology_service=ts_empty
         )
 
-valid_rh_example = RevisionHistory([
-        RevisionHistoryItem(
-            version_id=ObjectVersionID("1d34aa7a-9e2c-49ff-a539-53c926107df6::ehr.example.net::1"),
-            audits=[
-                AuditDetails(
-                    system_id="ehr.example.net",
-                    time_committed=DVDateTime("2025-09-21T18:20:00Z"),
-                    change_type=DVCodedText("created initial draft", CodePhrase(TerminologyID("openehr"), "249", "creation")),
-                    committer=PartyIdentified(name="Dr A General-Practitioner"),
-                    terminology_service=ts_ok
-                    ),
-                Attestation(
-                    system_id="ehr.example.net",
-                    time_committed=DVDateTime("2025-09-21T18:22:00Z"),
-                    change_type=DVCodedText("signed DNACPR section", CodePhrase(TerminologyID("openehr"), "666", "attestation")),
-                    committer=PartyIdentified(name="Dr A General-Practitioner"),
-                    reason=DVCodedText("signed", CodePhrase(TerminologyID("openehr"), "240", "signed")),
-                    is_pending=False,
-                    terminology_service=ts_ok
-                )
-            ]),
-        RevisionHistoryItem(
-            version_id=ObjectVersionID("1d34aa7a-9e2c-49ff-a539-53c926107df6::ehr.example.net::2"),
-            audits=[
-                AuditDetails(
-                    system_id="ehr.example.net",
-                    time_committed=DVDateTime("2025-09-21T18:32:00Z"),
-                    change_type=DVCodedText("amended preferred name", CodePhrase(TerminologyID("openehr"), "250", "amendment")),
-                    committer=PartyIdentified(name="Ms C Test"),
-                    terminology_service=ts_ok
-                )
-            ]
-        )
-    ])
+@pytest.fixture(scope="module")
+def valid_rh_example(ts_ok):
+    return RevisionHistory([
+            RevisionHistoryItem(
+                version_id=ObjectVersionID("1d34aa7a-9e2c-49ff-a539-53c926107df6::ehr.example.net::1"),
+                audits=[
+                    AuditDetails(
+                        system_id="ehr.example.net",
+                        time_committed=DVDateTime("2025-09-21T18:20:00Z"),
+                        change_type=DVCodedText("created initial draft", CodePhrase(TerminologyID("openehr"), "249", "creation")),
+                        committer=PartyIdentified(name="Dr A General-Practitioner"),
+                        terminology_service=ts_ok
+                        ),
+                    Attestation(
+                        system_id="ehr.example.net",
+                        time_committed=DVDateTime("2025-09-21T18:22:00Z"),
+                        change_type=DVCodedText("signed DNACPR section", CodePhrase(TerminologyID("openehr"), "666", "attestation")),
+                        committer=PartyIdentified(name="Dr A General-Practitioner"),
+                        reason=DVCodedText("signed", CodePhrase(TerminologyID("openehr"), "240", "signed")),
+                        is_pending=False,
+                        terminology_service=ts_ok
+                    )
+                ]),
+            RevisionHistoryItem(
+                version_id=ObjectVersionID("1d34aa7a-9e2c-49ff-a539-53c926107df6::ehr.example.net::2"),
+                audits=[
+                    AuditDetails(
+                        system_id="ehr.example.net",
+                        time_committed=DVDateTime("2025-09-21T18:32:00Z"),
+                        change_type=DVCodedText("amended preferred name", CodePhrase(TerminologyID("openehr"), "250", "amendment")),
+                        committer=PartyIdentified(name="Ms C Test"),
+                        terminology_service=ts_ok
+                    )
+                ]
+            )
+        ])
 
-def test_revision_history_most_recent_version():
+def test_revision_history_most_recent_version(valid_rh_example):
     assert valid_rh_example.most_recent_version() == "1d34aa7a-9e2c-49ff-a539-53c926107df6::ehr.example.net::2"
 
-def test_revision_history_most_recent_version_time_committed():
+def test_revision_history_most_recent_version_time_committed(valid_rh_example):
     assert valid_rh_example.most_recent_version_time_committed() == "2025-09-21T18:32:00Z"

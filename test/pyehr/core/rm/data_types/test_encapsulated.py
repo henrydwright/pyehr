@@ -13,11 +13,16 @@ class _DVEncapsulatedImpl(DVEncapsulated):
     def __init__(self, charset = None, language = None, terminology_service = None):
         super().__init__(charset, language, terminology_service)
 
-test_ts = PyehrGlobalTerminologyService.get_global_terminology_service()
-test_ts_empty = PythonTerminologyService([], [])
+@pytest.fixture(scope="module")
+def test_ts():
+    return PyehrGlobalTerminologyService.get_global_terminology_service()
+
+@pytest.fixture(scope="module")
+def test_ts_empty():
+    return PythonTerminologyService([], [])
 
 
-def test_dv_encapsulated_language_valid():
+def test_dv_encapsulated_language_valid(test_ts, test_ts_empty):
     # should be OK
     dvei = _DVEncapsulatedImpl()
     dvei = _DVEncapsulatedImpl(language=CodePhrase(TerminologyID("ISO_639-1"), "fr", "French"), terminology_service=test_ts)
@@ -30,7 +35,7 @@ def test_dv_encapsulated_language_valid():
     with pytest.raises(ValueError):
         dvei = _DVEncapsulatedImpl(language=CodePhrase(TerminologyID("ISO_639-1"), "FRENCH", "French"), terminology_service=test_ts)
 
-def test_dv_encapsulated_charset_valid():
+def test_dv_encapsulated_charset_valid(test_ts, test_ts_empty):
     # should be OK
     dvei = _DVEncapsulatedImpl()
     dvei = _DVEncapsulatedImpl(charset=CodePhrase(TerminologyID("IANA_character-sets"), "UTF-8"), terminology_service=test_ts)
@@ -44,7 +49,7 @@ def test_dv_encapsulated_charset_valid():
     with pytest.raises(ValueError):
         dvei = _DVEncapsulatedImpl(charset=CodePhrase(TerminologyID("IANA_character-sets"), "INVALID-CHARSET"), terminology_service=test_ts)
 
-def test_dv_multimedia_not_empty():
+def test_dv_multimedia_not_empty(test_ts):
     test_json = "{\"key\":\"value\"}"
     test_json_bytes = test_json.encode()
     # should be OK (inline)
@@ -72,7 +77,7 @@ def test_dv_multimedia_not_empty():
             terminology_service=test_ts
         )
 
-def test_dv_multimedia_size_valid():
+def test_dv_multimedia_size_valid(test_ts):
     test_json = "{\"key\":\"value\"}"
     test_json_bytes = test_json.encode()
     # should be OK
@@ -96,7 +101,7 @@ def test_dv_multimedia_size_valid():
             data=bytes())
     
     
-def test_dv_multimedia_media_type_valid():
+def test_dv_multimedia_media_type_valid(test_ts, test_ts_empty):
     test_json = "{\"key\":\"value\"}"
     test_json_bytes = test_json.encode()
     # should be OK
@@ -125,7 +130,7 @@ def test_dv_multimedia_media_type_valid():
             data=test_json_bytes
         )
 
-def test_dv_multimedia_compression_algorithm_validity():
+def test_dv_multimedia_compression_algorithm_validity(test_ts, test_ts_empty):
     test_json = "{\"key\":\"value\"}"
     test_json_bytes = test_json.encode()
     test_json_bytes_compressed = zlib.compress(test_json_bytes)
@@ -164,7 +169,7 @@ def test_dv_multimedia_compression_algorithm_validity():
             compression_algorithm=CodePhrase(TerminologyID("openehr_compression_algorithms"), "INVALID-ALGO")
         )
     
-def test_dv_multimedia_integrity_check_validity():
+def test_dv_multimedia_integrity_check_validity(test_ts):
     test_json = "{\"key\":\"value\"}"
     test_json_bytes = test_json.encode()
     test_json_sha1 = hashlib.sha1(string=test_json_bytes).digest()
@@ -204,7 +209,7 @@ def test_dv_multimedia_integrity_check_validity():
         integrity_check_algorithm=CodePhrase(TerminologyID("openehr_integrity_check_algorithms"), "SHA-1")
         )
 
-def test_dv_multimedia_integrity_check_algorithm_validity():
+def test_dv_multimedia_integrity_check_algorithm_validity(test_ts, test_ts_empty):
     test_json = "{\"key\":\"value\"}"
     test_json_bytes = test_json.encode()
     test_json_sha1 = hashlib.sha1(string=test_json_bytes).digest()

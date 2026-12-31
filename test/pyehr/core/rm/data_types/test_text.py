@@ -5,8 +5,13 @@ from pyehr.core.base.base_types.identification import TerminologyID
 
 from pyehr.term import PythonTerminologyService, PyehrGlobalTerminologyService
 
-test_ts = PyehrGlobalTerminologyService.get_global_terminology_service()
-test_ts_empty = PythonTerminologyService([], [])
+@pytest.fixture(scope="module")
+def test_ts():
+    return PyehrGlobalTerminologyService.get_global_terminology_service()
+
+@pytest.fixture(scope="module")
+def test_ts_empty():
+    return PythonTerminologyService([], [])
 
 def test_code_phrase_code_string_valid():
     term_id = TerminologyID("ICD10_1998(2019)")
@@ -24,7 +29,7 @@ def test_code_phase_is_equal():
     code2 = CodePhrase(TerminologyID("ICD10_1998(2019)"), "A15", "Respiratory tuberculosis, bacteriologically and histologically confirmed")
     assert code1.is_equal(code2)
 
-def test_term_mapping_purpose_valid():
+def test_term_mapping_purpose_valid(test_ts, test_ts_empty):
     tmp = DVCodedText("research study", CodePhrase(TerminologyID("openehr"), "671", "research study"))
     invalid_tmp = DVCodedText("organisational policy", CodePhrase(TerminologyID("openehr"), "100000", "organisational policy"))
 
@@ -66,7 +71,7 @@ def test_term_mapping_match_valid():
     with pytest.raises(ValueError):
         tmp = TermMapping('A', CodePhrase("SNOMED-CT", "257256000", "Supermarket shopping cart (physical object)"))
 
-def test_dv_text_language_valid():
+def test_dv_text_language_valid(test_ts, test_ts_empty):
     # should be OK
     txt = DVText("Er hat Krebs")
     txt = DVText("Er hat Krebs", language=CodePhrase(TerminologyID("ISO_639-1"), "de"), terminology_service=test_ts)
@@ -79,7 +84,7 @@ def test_dv_text_language_valid():
     with pytest.raises(ValueError):
         txt = DVText("Er hat Krebs", language=CodePhrase(TerminologyID("ISO_639-1"), "german"), terminology_service=test_ts)
 
-def test_dv_text_encoding_valid():
+def test_dv_text_encoding_valid(test_ts, test_ts_empty):
     # should be OK
     txt = DVText("o/e found lump 2cm diameter")
     txt = DVText("o/e found lump 2cm diameter", encoding=CodePhrase(TerminologyID("IANA_character-sets"), "UTF-8"), terminology_service=test_ts)
